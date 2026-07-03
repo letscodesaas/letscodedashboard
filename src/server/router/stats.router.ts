@@ -552,6 +552,62 @@ export const statsRouter = router({
       };
     }),
 
+  getStudyPlanRaw: publicProcedure
+    .input(z.object({ days: z.number().default(30), limit: z.number().default(200) }))
+    .query(async (opts) => {
+      const { input } = opts;
+      const col = opts.ctx.db.ToolUsage;
+      const docs = await col
+        .find({ tool: 'study_plan', createdAt: { $gte: makeStartDate(input.days) } })
+        .sort({ createdAt: -1 })
+        .limit(input.limit)
+        .lean();
+
+      const total = docs.length;
+      const successCount = docs.filter((d: { success?: boolean }) => d.success).length;
+      const failureCount = total - successCount;
+      const responseTimes = docs
+        .map((d: { responseTimeMs?: number }) => d.responseTimeMs ?? 0)
+        .filter((t: number) => t > 0);
+      const avgResponseTime =
+        responseTimes.length > 0
+          ? Math.round(responseTimes.reduce((a: number, b: number) => a + b, 0) / responseTimes.length)
+          : 0;
+      const uniqueUsers = new Set(docs.map((d: { userId?: string }) => d.userId)).size;
+      const successRate = total > 0 ? Math.round((successCount / total) * 1000) / 10 : 0;
+
+      const companyCounts: Record<string, number> = {};
+      const roleCounts: Record<string, number> = {};
+      const levelCounts: Record<string, number> = {};
+      const dayCounts: Record<string, number> = {};
+
+      docs.forEach((d: { metadata?: Record<string, unknown>; createdAt?: Date }) => {
+        const m = d.metadata ?? {};
+        if (m.company) companyCounts[m.company as string] = (companyCounts[m.company as string] ?? 0) + 1;
+        if (m.targetRole) roleCounts[m.targetRole as string] = (roleCounts[m.targetRole as string] ?? 0) + 1;
+        if (m.experienceLevel) levelCounts[m.experienceLevel as string] = (levelCounts[m.experienceLevel as string] ?? 0) + 1;
+        const day = d.createdAt ? new Date(d.createdAt).toISOString().slice(0, 10) : null;
+        if (day) dayCounts[day] = (dayCounts[day] ?? 0) + 1;
+      });
+
+      const toSorted = (rec: Record<string, number>, limit = 10) =>
+        Object.entries(rec)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, limit || undefined)
+          .map(([_id, count]) => ({ _id, count }));
+
+      return {
+        overall: { total, successCount, failureCount, avgResponseTime, uniqueUsers, successRate, avgTotalDays: 0, avgHoursPerDay: 0 },
+        topCompanies: toSorted(companyCounts),
+        topRoles: toSorted(roleCounts),
+        experienceLevels: toSorted(levelCounts, 0),
+        planConfig: [],
+        dailyTrend: Object.entries(dayCounts)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([_id, total]) => ({ _id, total, success: total })),
+      };
+    }),
+
   getUserJobPipeline: publicProcedure
     .input(z.object({ days: z.number().default(30) }))
     .query(async (opts) => {

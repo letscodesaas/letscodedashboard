@@ -73,11 +73,18 @@ export default function StudyPlanStats() {
     trpc.stats.getStudyPlanStats
       .query({ days })
       .then((data) => {
-        setStats(data);
+        if (data.overall.total > 0) {
+          setStats(data);
+        } else {
+          return trpc.stats.getStudyPlanRaw.query({ days }).then(setStats);
+        }
       })
-      .catch((err) => {
-        setError(String(err?.message ?? err));
-      })
+      .catch(() =>
+        trpc.stats.getStudyPlanRaw
+          .query({ days })
+          .then(setStats)
+          .catch((err) => setError(String(err?.message ?? err)))
+      )
       .finally(() => setLoading(false));
   }, [days]);
 
