@@ -1,6 +1,44 @@
 import { router, publicProcedure } from '../trpc';
 import { z } from 'zod';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ToolUsageModel = any;
+
+function makeStartDate(days: number): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d;
+}
+
+function topNMetadata(
+  col: ToolUsageModel,
+  baseMatch: object,
+  metaField: string,
+  limit = 10
+) {
+  const pipeline: object[] = [
+    { $match: { ...baseMatch, [metaField]: { $exists: true, $ne: '' } } },
+    { $group: { _id: `$${metaField}`, count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+  ];
+  if (limit > 0) pipeline.push({ $limit: limit });
+  return col.aggregate(pipeline);
+}
+
+function dailyTrendPipeline(col: ToolUsageModel, baseMatch: object) {
+  return col.aggregate([
+    { $match: baseMatch },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+        total: { $sum: 1 },
+        success: { $sum: { $cond: ['$success', 1, 0] } },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+}
+
 export const statsRouter = router({
   getToolUsageStats: publicProcedure
     .input(
@@ -399,163 +437,84 @@ export const statsRouter = router({
     .input(z.object({ days: z.number().default(30) }))
     .query(async (opts) => {
       const { input } = opts;
-      const db = opts.ctx.db;
+      const col = opts.ctx.db.ToolUsage;
+      const match = { tool: 'study_plan', createdAt: { $gte: makeStartDate(input.days) } };
 
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - input.days);
-
-      const match = { tool: 'study_plan', createdAt: { $gte: startDate } };
-
-      const [
-        overallResult,
-        topCompanies,
-        topRoles,
-        experienceLevels,
-        planConfig,
-        dailyTrend,
-      ] = await Promise.all([
-        db.ToolUsage.aggregate([
-          { $match: match },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: 1 },
-              successCount: { $sum: { $cond: ['$success', 1, 0] } },
-              failureCount: { $sum: { $cond: ['$success', 0, 1] } },
-              avgResponseTime: { $avg: '$responseTimeMs' },
-              uniqueUsers: { $addToSet: '$userId' },
-              avgTotalDays: { $avg: '$metadata.totalDays' },
-              avgHoursPerDay: { $avg: '$metadata.hoursPerDay' },
-            },
-          },
-          {
-            $project: {
-              _id: 0,
-              total: 1,
-              successCount: 1,
-              failureCount: 1,
-              avgResponseTime: { $round: ['$avgResponseTime', 0] },
-              uniqueUsers: { $size: '$uniqueUsers' },
-              avgTotalDays: { $round: ['$avgTotalDays', 1] },
-              avgHoursPerDay: { $round: ['$avgHoursPerDay', 1] },
-              successRate: {
-                $round: [
-                  {
-                    $multiply: [
-                      {
-                        $cond: [
-                          { $eq: ['$total', 0] },
-                          0,
-                          { $divide: ['$successCount', '$total'] },
-                        ],
-                      },
-                      100,
-                    ],
-                  },
-                  1,
-                ],
+      const [overallResult, topCompanies, topRoles, experienceLevels, planConfig, dailyTrend] =
+        await Promise.all([
+          col.aggregate([
+            { $match: match },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                successCount: { $sum: { $cond: ['$success', 1, 0] } },
+                failureCount: { $sum: { $cond: ['$success', 0, 1] } },
+                avgResponseTime: { $avg: '$responseTimeMs' },
+                uniqueUsers: { $addToSet: '$userId' },
+                avgTotalDays: { $avg: '$metadata.totalDays' },
+                avgHoursPerDay: { $avg: '$metadata.hoursPerDay' },
               },
             },
-          },
-        ]),
-
-        db.ToolUsage.aggregate([
-          {
-            $match: {
-              ...match,
-              'metadata.company': { $exists: true, $ne: '' },
-            },
-          },
-          { $group: { _id: '$metadata.company', count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 10 },
-        ]),
-
-        db.ToolUsage.aggregate([
-          {
-            $match: {
-              ...match,
-              'metadata.targetRole': { $exists: true, $ne: '' },
-            },
-          },
-          { $group: { _id: '$metadata.targetRole', count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 10 },
-        ]),
-
-        db.ToolUsage.aggregate([
-          {
-            $match: {
-              ...match,
-              'metadata.experienceLevel': { $exists: true, $ne: '' },
-            },
-          },
-          { $group: { _id: '$metadata.experienceLevel', count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-        ]),
-
-        db.ToolUsage.aggregate([
-          { $match: { ...match, success: true } },
-          {
-            $addFields: {
-              _days: { $toInt: { $ifNull: ['$metadata.totalDays', 0] } },
-            },
-          },
-          {
-            $addFields: {
-              daysBucket: {
-                $switch: {
-                  branches: [
-                    { case: { $lte: ['$_days', 7] }, then: '1–7 days' },
-                    { case: { $lte: ['$_days', 14] }, then: '8–14 days' },
-                    { case: { $lte: ['$_days', 21] }, then: '15–21 days' },
-                    { case: { $lte: ['$_days', 30] }, then: '22–30 days' },
-                    { case: { $lte: ['$_days', 60] }, then: '31–60 days' },
-                    { case: { $lte: ['$_days', 90] }, then: '61–90 days' },
+            {
+              $project: {
+                _id: 0,
+                total: 1,
+                successCount: 1,
+                failureCount: 1,
+                avgResponseTime: { $round: ['$avgResponseTime', 0] },
+                uniqueUsers: { $size: '$uniqueUsers' },
+                avgTotalDays: { $round: ['$avgTotalDays', 1] },
+                avgHoursPerDay: { $round: ['$avgHoursPerDay', 1] },
+                successRate: {
+                  $round: [
+                    {
+                      $multiply: [
+                        { $cond: [{ $eq: ['$total', 0] }, 0, { $divide: ['$successCount', '$total'] }] },
+                        100,
+                      ],
+                    },
+                    1,
                   ],
-                  default: '90+ days',
                 },
               },
             },
-          },
-          { $group: { _id: '$daysBucket', count: { $sum: 1 } } },
-          { $sort: { _id: 1 } },
-        ]),
-
-        db.ToolUsage.aggregate([
-          { $match: match },
-          {
-            $group: {
-              _id: {
-                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+          ]),
+          topNMetadata(col, match, 'metadata.company'),
+          topNMetadata(col, match, 'metadata.targetRole'),
+          topNMetadata(col, match, 'metadata.experienceLevel', 0),
+          col.aggregate([
+            { $match: { ...match, success: true } },
+            { $addFields: { _days: { $toInt: { $ifNull: ['$metadata.totalDays', 0] } } } },
+            {
+              $addFields: {
+                daysBucket: {
+                  $switch: {
+                    branches: [
+                      { case: { $lte: ['$_days', 7] }, then: '1–7 days' },
+                      { case: { $lte: ['$_days', 14] }, then: '8–14 days' },
+                      { case: { $lte: ['$_days', 21] }, then: '15–21 days' },
+                      { case: { $lte: ['$_days', 30] }, then: '22–30 days' },
+                      { case: { $lte: ['$_days', 60] }, then: '31–60 days' },
+                      { case: { $lte: ['$_days', 90] }, then: '61–90 days' },
+                    ],
+                    default: '90+ days',
+                  },
+                },
               },
-              total: { $sum: 1 },
-              success: { $sum: { $cond: ['$success', 1, 0] } },
             },
-          },
-          { $sort: { _id: 1 } },
-        ]),
-      ]);
+            { $group: { _id: '$daysBucket', count: { $sum: 1 } } },
+            { $sort: { _id: 1 } },
+          ]),
+          dailyTrendPipeline(col, match),
+        ]);
 
-      const overall = overallResult[0] || {
-        total: 0,
-        successCount: 0,
-        failureCount: 0,
-        avgResponseTime: 0,
-        uniqueUsers: 0,
-        avgTotalDays: 0,
-        avgHoursPerDay: 0,
-        successRate: 0,
+      const overall = overallResult[0] ?? {
+        total: 0, successCount: 0, failureCount: 0, avgResponseTime: 0,
+        uniqueUsers: 0, avgTotalDays: 0, avgHoursPerDay: 0, successRate: 0,
       };
 
-      return {
-        overall,
-        topCompanies,
-        topRoles,
-        experienceLevels,
-        planConfig,
-        dailyTrend,
-      };
+      return { overall, topCompanies, topRoles, experienceLevels, planConfig, dailyTrend };
     }),
 
   getUserJobPipeline: publicProcedure
