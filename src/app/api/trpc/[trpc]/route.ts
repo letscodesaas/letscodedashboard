@@ -7,6 +7,7 @@ import { Task } from '@/models/Task.model';
 import { Questions } from '@/models/Question.Model';
 import { ContestRegister } from '@/models/Contest.Model';
 import { ToolUsage } from '@/models/ToolUsage.Model';
+import { StudyPlan } from '@/models/StudyPlan.Model';
 import mongoose from 'mongoose';
 
 let isConnected = false;
@@ -35,6 +36,7 @@ const handler = async (req: Request) => {
           Questions,
           ContestRegistation: ContestRegister,
           ToolUsage,
+          StudyPlan,
         },
       };
     },

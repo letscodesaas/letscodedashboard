@@ -6,6 +6,7 @@ import { Task } from '@/models/Task.model';
 import { Questions } from '@/models/Question.Model';
 import { ContestRegister } from '@/models/Contest.Model';
 import { ToolUsage } from '@/models/ToolUsage.Model';
+import { StudyPlan } from '@/models/StudyPlan.Model';
 
 const t = initTRPC
   .context<{
@@ -17,6 +18,7 @@ const t = initTRPC
       Questions: typeof Questions;
       ContestRegistation: typeof ContestRegister;
       ToolUsage: typeof ToolUsage;
+      StudyPlan: typeof StudyPlan;
     };
   }>()
   .create();

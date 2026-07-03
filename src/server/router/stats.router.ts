@@ -43,6 +43,174 @@ function dailyTrendPipeline(col: ToolUsageModel, baseMatch: object) {
 }
 
 export const statsRouter = router({
+  getStudyPlans: publicProcedure
+    .input(
+      z.object({
+        page: z.number().default(1),
+        limit: z.number().default(20),
+        search: z.string().optional(),
+        level: z.string().optional(),
+        sortBy: z
+          .enum(['createdAt', 'totalDays', 'hoursPerDay', 'currentStreak', 'longestStreak'])
+          .default('createdAt'),
+        sortDir: z.enum(['asc', 'desc']).default('desc'),
+      })
+    )
+    .query(async (opts) => {
+      const { input } = opts;
+      const col = opts.ctx.db.StudyPlan;
+      const skip = (input.page - 1) * input.limit;
+
+      const andConditions: object[] = [];
+      if (input.search) {
+        const re = { $regex: input.search, $options: 'i' };
+        andConditions.push({ $or: [{ company: re }, { email: re }] });
+      }
+      if (input.level) andConditions.push({ experienceLevel: input.level });
+
+      const sortStage: Record<string, 1 | -1> = {
+        [input.sortBy]: input.sortDir === 'asc' ? 1 : -1,
+      };
+      if (input.sortBy !== 'createdAt') sortStage.createdAt = -1;
+
+      const pipeline: object[] = [
+        {
+          $lookup: {
+            from: 'userprofiles',
+            localField: 'userId',
+            foreignField: 'userId',
+            as: '_profile',
+          },
+        },
+        {
+          $addFields: {
+            email: { $ifNull: [{ $arrayElemAt: ['$_profile.email', 0] }, null] },
+          },
+        },
+        { $project: { _profile: 0, days: 0, overview: 0 } },
+        ...(andConditions.length > 0 ? [{ $match: { $and: andConditions } }] : []),
+        {
+          $facet: {
+            data: [{ $sort: sortStage }, { $skip: skip }, { $limit: input.limit }],
+            total: [{ $count: 'n' }],
+          },
+        },
+      ];
+
+      const [result] = await col.aggregate(pipeline);
+      const plans = (result as { data: unknown[]; total: { n: number }[] }).data ?? [];
+      const total = (result as { data: unknown[]; total: { n: number }[] }).total[0]?.n ?? 0;
+
+      return { plans, total, page: input.page, totalPages: Math.ceil(total / input.limit) };
+    }),
+
+  getStudyPlanAggStats: publicProcedure
+    .input(z.object({ days: z.number().default(30) }))
+    .query(async (opts) => {
+      const col = opts.ctx.db.StudyPlan;
+      const since = makeStartDate(opts.input.days);
+      const match = { createdAt: { $gte: since } };
+
+      const [overall, topCompanies, topRoles, expLevels, dailyTrend, planDuration, streakDist] =
+        await Promise.all([
+          col.aggregate([
+            { $match: match },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                uniqueUsers: { $addToSet: '$userId' },
+                avgDays: { $avg: '$totalDays' },
+                avgHours: { $avg: '$hoursPerDay' },
+                avgStreak: { $avg: '$currentStreak' },
+                maxStreak: { $max: '$longestStreak' },
+                activeStreaks: { $sum: { $cond: [{ $gt: ['$currentStreak', 0] }, 1, 0] } },
+              },
+            },
+            {
+              $project: {
+                _id: 0, total: 1, activeStreaks: 1, maxStreak: 1,
+                uniqueUsers: { $size: '$uniqueUsers' },
+                avgDays: { $round: ['$avgDays', 1] },
+                avgHours: { $round: ['$avgHours', 1] },
+                avgStreak: { $round: ['$avgStreak', 1] },
+              },
+            },
+          ]),
+          col.aggregate([
+            { $match: match },
+            { $group: { _id: '$company', count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 10 },
+          ]),
+          col.aggregate([
+            { $match: match },
+            { $group: { _id: '$targetRole', count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 10 },
+          ]),
+          col.aggregate([
+            { $match: match },
+            { $group: { _id: '$experienceLevel', count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ]),
+          col.aggregate([
+            { $match: match },
+            {
+              $group: {
+                _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ]),
+          col.aggregate([
+            { $match: match },
+            {
+              $bucket: {
+                groupBy: '$totalDays',
+                boundaries: [7, 15, 22, 31, 61, 91],
+                default: '90+',
+                output: { count: { $sum: 1 } },
+              },
+            },
+          ]),
+          col.aggregate([
+            { $match: { ...match, longestStreak: { $gt: 0 } } },
+            {
+              $bucket: {
+                groupBy: '$longestStreak',
+                boundaries: [1, 4, 8, 15, 31],
+                default: '30+',
+                output: { count: { $sum: 1 } },
+              },
+            },
+          ]),
+        ]);
+
+      return {
+        overall: overall[0] ?? { total: 0, uniqueUsers: 0, avgDays: 0, avgHours: 0, avgStreak: 0, maxStreak: 0, activeStreaks: 0 },
+        topCompanies,
+        topRoles,
+        expLevels,
+        dailyTrend,
+        planDuration,
+        streakDist,
+      };
+    }),
+
+  getDistinctTools: publicProcedure.query(async (opts) => {
+    const col = opts.ctx.db.ToolUsage;
+    const tools = await col.distinct('tool');
+    const recent = await col
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .select('tool action createdAt')
+      .lean();
+    return { tools, recent };
+  }),
+
   getToolUsageStats: publicProcedure
     .input(
       z.object({
@@ -553,42 +721,65 @@ export const statsRouter = router({
     }),
 
   getStudyPlanRaw: publicProcedure
-    .input(z.object({ days: z.number().default(30), limit: z.number().default(200) }))
+    .input(
+      z.object({ days: z.number().default(30), limit: z.number().default(200) })
+    )
     .query(async (opts) => {
       const { input } = opts;
       const col = opts.ctx.db.ToolUsage;
       const docs = await col
-        .find({ tool: 'study_plan', createdAt: { $gte: makeStartDate(input.days) } })
+        .find({
+          tool: 'study_plan',
+          createdAt: { $gte: makeStartDate(input.days) },
+        })
         .sort({ createdAt: -1 })
         .limit(input.limit)
         .lean();
 
       const total = docs.length;
-      const successCount = docs.filter((d: { success?: boolean }) => d.success).length;
+      const successCount = docs.filter(
+        (d: { success?: boolean }) => d.success
+      ).length;
       const failureCount = total - successCount;
       const responseTimes = docs
         .map((d: { responseTimeMs?: number }) => d.responseTimeMs ?? 0)
         .filter((t: number) => t > 0);
       const avgResponseTime =
         responseTimes.length > 0
-          ? Math.round(responseTimes.reduce((a: number, b: number) => a + b, 0) / responseTimes.length)
+          ? Math.round(
+              responseTimes.reduce((a: number, b: number) => a + b, 0) /
+                responseTimes.length
+            )
           : 0;
-      const uniqueUsers = new Set(docs.map((d: { userId?: string }) => d.userId)).size;
-      const successRate = total > 0 ? Math.round((successCount / total) * 1000) / 10 : 0;
+      const uniqueUsers = new Set(
+        docs.map((d: { userId?: string }) => d.userId)
+      ).size;
+      const successRate =
+        total > 0 ? Math.round((successCount / total) * 1000) / 10 : 0;
 
       const companyCounts: Record<string, number> = {};
       const roleCounts: Record<string, number> = {};
       const levelCounts: Record<string, number> = {};
       const dayCounts: Record<string, number> = {};
 
-      docs.forEach((d: { metadata?: Record<string, unknown>; createdAt?: Date }) => {
-        const m = d.metadata ?? {};
-        if (m.company) companyCounts[m.company as string] = (companyCounts[m.company as string] ?? 0) + 1;
-        if (m.targetRole) roleCounts[m.targetRole as string] = (roleCounts[m.targetRole as string] ?? 0) + 1;
-        if (m.experienceLevel) levelCounts[m.experienceLevel as string] = (levelCounts[m.experienceLevel as string] ?? 0) + 1;
-        const day = d.createdAt ? new Date(d.createdAt).toISOString().slice(0, 10) : null;
-        if (day) dayCounts[day] = (dayCounts[day] ?? 0) + 1;
-      });
+      docs.forEach(
+        (d: { metadata?: Record<string, unknown>; createdAt?: Date }) => {
+          const m = d.metadata ?? {};
+          if (m.company)
+            companyCounts[m.company as string] =
+              (companyCounts[m.company as string] ?? 0) + 1;
+          if (m.targetRole)
+            roleCounts[m.targetRole as string] =
+              (roleCounts[m.targetRole as string] ?? 0) + 1;
+          if (m.experienceLevel)
+            levelCounts[m.experienceLevel as string] =
+              (levelCounts[m.experienceLevel as string] ?? 0) + 1;
+          const day = d.createdAt
+            ? new Date(d.createdAt).toISOString().slice(0, 10)
+            : null;
+          if (day) dayCounts[day] = (dayCounts[day] ?? 0) + 1;
+        }
+      );
 
       const toSorted = (rec: Record<string, number>, limit = 10) =>
         Object.entries(rec)
@@ -597,7 +788,16 @@ export const statsRouter = router({
           .map(([_id, count]) => ({ _id, count }));
 
       return {
-        overall: { total, successCount, failureCount, avgResponseTime, uniqueUsers, successRate, avgTotalDays: 0, avgHoursPerDay: 0 },
+        overall: {
+          total,
+          successCount,
+          failureCount,
+          avgResponseTime,
+          uniqueUsers,
+          successRate,
+          avgTotalDays: 0,
+          avgHoursPerDay: 0,
+        },
         topCompanies: toSorted(companyCounts),
         topRoles: toSorted(roleCounts),
         experienceLevels: toSorted(levelCounts, 0),
