@@ -440,7 +440,9 @@ export const statsRouter = router({
               avgHoursPerDay: { $round: ['$avgHoursPerDay', 1] },
               successRate: {
                 $round: [
-                  { $multiply: [{ $divide: ['$successCount', '$total'] }, 100] },
+                  {
+                    $multiply: [{ $divide: ['$successCount', '$total'] }, 100],
+                  },
                   1,
                 ],
               },
@@ -449,21 +451,36 @@ export const statsRouter = router({
         ]),
 
         db.ToolUsage.aggregate([
-          { $match: { ...match, 'metadata.company': { $exists: true, $ne: '' } } },
+          {
+            $match: {
+              ...match,
+              'metadata.company': { $exists: true, $ne: '' },
+            },
+          },
           { $group: { _id: '$metadata.company', count: { $sum: 1 } } },
           { $sort: { count: -1 } },
           { $limit: 10 },
         ]),
 
         db.ToolUsage.aggregate([
-          { $match: { ...match, 'metadata.targetRole': { $exists: true, $ne: '' } } },
+          {
+            $match: {
+              ...match,
+              'metadata.targetRole': { $exists: true, $ne: '' },
+            },
+          },
           { $group: { _id: '$metadata.targetRole', count: { $sum: 1 } } },
           { $sort: { count: -1 } },
           { $limit: 10 },
         ]),
 
         db.ToolUsage.aggregate([
-          { $match: { ...match, 'metadata.experienceLevel': { $exists: true, $ne: '' } } },
+          {
+            $match: {
+              ...match,
+              'metadata.experienceLevel': { $exists: true, $ne: '' },
+            },
+          },
           { $group: { _id: '$metadata.experienceLevel', count: { $sum: 1 } } },
           { $sort: { count: -1 } },
         ]),
@@ -471,20 +488,33 @@ export const statsRouter = router({
         db.ToolUsage.aggregate([
           { $match: { ...match, success: true } },
           {
-            $bucket: {
-              groupBy: '$metadata.totalDays',
-              boundaries: [0, 8, 15, 22, 31, 61, 91],
-              default: '90+',
-              output: { count: { $sum: 1 } },
+            $addFields: {
+              daysBucket: {
+                $switch: {
+                  branches: [
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 7] }, then: '1–7 days' },
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 14] }, then: '8–14 days' },
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 21] }, then: '15–21 days' },
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 30] }, then: '22–30 days' },
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 60] }, then: '31–60 days' },
+                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 90] }, then: '61–90 days' },
+                  ],
+                  default: '90+ days',
+                },
+              },
             },
           },
+          { $group: { _id: '$daysBucket', count: { $sum: 1 } } },
+          { $sort: { _id: 1 } },
         ]),
 
         db.ToolUsage.aggregate([
           { $match: match },
           {
             $group: {
-              _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+              },
               total: { $sum: 1 },
               success: { $sum: { $cond: ['$success', 1, 0] } },
             },
@@ -504,7 +534,14 @@ export const statsRouter = router({
         successRate: 0,
       };
 
-      return { overall, topCompanies, topRoles, experienceLevels, planConfig, dailyTrend };
+      return {
+        overall,
+        topCompanies,
+        topRoles,
+        experienceLevels,
+        planConfig,
+        dailyTrend,
+      };
     }),
 
   getUserJobPipeline: publicProcedure

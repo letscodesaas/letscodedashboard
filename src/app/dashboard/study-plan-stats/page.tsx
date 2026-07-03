@@ -32,17 +32,17 @@ import {
   CalendarDays,
 } from 'lucide-react';
 
-const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+const COLORS = [
+  '#6366f1',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#f97316',
+];
 
-const PLAN_BUCKET_LABELS: Record<string, string> = {
-  '0': '1–7 days',
-  '8': '8–14 days',
-  '15': '15–21 days',
-  '22': '22–30 days',
-  '31': '31–60 days',
-  '61': '61–90 days',
-  '90+': '90+ days',
-};
 
 interface StatData {
   overall: {
@@ -66,13 +66,15 @@ export default function StudyPlanStats() {
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState<StatData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     trpc.stats.getStudyPlanStats
       .query({ days })
-      .then(setStats)
-      .catch(console.error)
+      .then((data) => { setStats(data); })
+      .catch((err) => { setError(String(err?.message ?? err)); })
       .finally(() => setLoading(false));
   }, [days]);
 
@@ -81,6 +83,12 @@ export default function StudyPlanStats() {
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="animate-spin w-8 h-8 text-indigo-500" />
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 text-center text-red-500">Error loading stats: {error}</div>
     );
   }
 
@@ -115,7 +123,7 @@ export default function StudyPlanStats() {
   }));
 
   const bucketData = stats.planConfig.map((b) => ({
-    name: PLAN_BUCKET_LABELS[String(b._id)] ?? String(b._id),
+    name: String(b._id),
     count: b.count,
   }));
 
@@ -124,8 +132,12 @@ export default function StudyPlanStats() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Study Plan Generator</h1>
-          <p className="text-gray-500 mt-1 text-sm">AI-generated personalized prep schedules</p>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Study Plan Generator
+          </h1>
+          <p className="text-gray-500 mt-1 text-sm">
+            AI-generated personalized prep schedules
+          </p>
         </div>
         <PeriodSelector value={days} onChange={setDays} />
       </div>
@@ -139,8 +151,12 @@ export default function StudyPlanStats() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <div className="text-3xl font-bold text-indigo-600">{overall.total}</div>
-            <p className="text-xs text-gray-400 mt-0.5">{overall.successCount} succeeded</p>
+            <div className="text-3xl font-bold text-indigo-600">
+              {overall.total}
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {overall.successCount} succeeded
+            </p>
           </CardContent>
         </Card>
 
@@ -151,8 +167,12 @@ export default function StudyPlanStats() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <div className="text-3xl font-bold text-emerald-600">{overall.successRate}%</div>
-            <p className="text-xs text-gray-400 mt-0.5">{overall.failureCount} failed</p>
+            <div className="text-3xl font-bold text-emerald-600">
+              {overall.successRate}%
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {overall.failureCount} failed
+            </p>
           </CardContent>
         </Card>
 
@@ -163,9 +183,14 @@ export default function StudyPlanStats() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <div className="text-3xl font-bold text-violet-600">{overall.uniqueUsers}</div>
+            <div className="text-3xl font-bold text-violet-600">
+              {overall.uniqueUsers}
+            </div>
             <p className="text-xs text-gray-400 mt-0.5">
-              {overall.total > 0 ? (overall.total / overall.uniqueUsers).toFixed(1) : 0} plans/user
+              {overall.total > 0
+                ? (overall.total / overall.uniqueUsers).toFixed(1)
+                : 0}{' '}
+              plans/user
             </p>
           </CardContent>
         </Card>
@@ -177,8 +202,12 @@ export default function StudyPlanStats() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <div className="text-3xl font-bold text-amber-600">{overall.avgTotalDays}d</div>
-            <p className="text-xs text-gray-400 mt-0.5">{overall.avgHoursPerDay}h/day avg</p>
+            <div className="text-3xl font-bold text-amber-600">
+              {overall.avgTotalDays}d
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {overall.avgHoursPerDay}h/day avg
+            </p>
           </CardContent>
         </Card>
 
@@ -189,7 +218,9 @@ export default function StudyPlanStats() {
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <div className="text-3xl font-bold text-sky-600">{overall.avgResponseTime}ms</div>
+            <div className="text-3xl font-bold text-sky-600">
+              {overall.avgResponseTime}ms
+            </div>
             <p className="text-xs text-gray-400 mt-0.5">Gemini response</p>
           </CardContent>
         </Card>
@@ -205,7 +236,9 @@ export default function StudyPlanStats() {
         </CardHeader>
         <CardContent>
           {trendData.length === 0 ? (
-            <div className="h-48 flex items-center justify-center text-gray-400">No data in this period</div>
+            <div className="h-48 flex items-center justify-center text-gray-400">
+              No data in this period
+            </div>
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={trendData}>
@@ -214,9 +247,30 @@ export default function StudyPlanStats() {
                 <YAxis allowDecimals={false} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="total" stroke="#6366f1" name="Total" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="success" stroke="#10b981" name="Successful" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="failed" stroke="#ef4444" name="Failed" strokeWidth={2} dot={false} />
+                <Line
+                  type="monotone"
+                  dataKey="total"
+                  stroke="#6366f1"
+                  name="Total"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="success"
+                  stroke="#10b981"
+                  name="Successful"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="failed"
+                  stroke="#ef4444"
+                  name="Failed"
+                  strokeWidth={2}
+                  dot={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -234,13 +288,24 @@ export default function StudyPlanStats() {
           </CardHeader>
           <CardContent>
             {companyData.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-gray-400">No data</div>
+              <div className="h-40 flex items-center justify-center text-gray-400">
+                No data
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={companyData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={110}
+                    tick={{ fontSize: 11 }}
+                  />
                   <Tooltip />
                   <Bar dataKey="count" name="Plans" radius={[0, 4, 4, 0]}>
                     {companyData.map((_, i) => (
@@ -262,15 +327,31 @@ export default function StudyPlanStats() {
           </CardHeader>
           <CardContent>
             {roleData.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-gray-400">No data</div>
+              <div className="h-40 flex items-center justify-center text-gray-400">
+                No data
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={roleData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11 }} />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={130}
+                    tick={{ fontSize: 11 }}
+                  />
                   <Tooltip />
-                  <Bar dataKey="count" name="Plans" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
+                  <Bar
+                    dataKey="count"
+                    name="Plans"
+                    fill="#8b5cf6"
+                    radius={[0, 4, 4, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -289,7 +370,9 @@ export default function StudyPlanStats() {
           </CardHeader>
           <CardContent className="flex items-center justify-center">
             {expData.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-gray-400">No data</div>
+              <div className="h-40 flex items-center justify-center text-gray-400">
+                No data
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
@@ -324,7 +407,9 @@ export default function StudyPlanStats() {
           </CardHeader>
           <CardContent>
             {bucketData.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-gray-400">No data</div>
+              <div className="h-40 flex items-center justify-center text-gray-400">
+                No data
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={bucketData}>
@@ -332,7 +417,12 @@ export default function StudyPlanStats() {
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="count" name="Plans" fill="#f59e0b" radius={[4, 4, 0, 0]}>
+                  <Bar
+                    dataKey="count"
+                    name="Plans"
+                    fill="#f59e0b"
+                    radius={[4, 4, 0, 0]}
+                  >
                     {bucketData.map((_, i) => (
                       <Cell key={i} fill={COLORS[i % COLORS.length]} />
                     ))}
@@ -356,24 +446,44 @@ export default function StudyPlanStats() {
                 <thead>
                   <tr className="border-b text-left">
                     <th className="py-2 px-3 font-semibold text-gray-600">#</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600">Company</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">Plans</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">Share</th>
+                    <th className="py-2 px-3 font-semibold text-gray-600">
+                      Company
+                    </th>
+                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">
+                      Plans
+                    </th>
+                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">
+                      Share
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {companyData.length === 0 ? (
-                    <tr><td colSpan={4} className="py-6 text-center text-gray-400">No data</td></tr>
-                  ) : companyData.map((c, i) => (
-                    <tr key={i} className="border-b hover:bg-gray-50">
-                      <td className="py-2 px-3 text-gray-400">{i + 1}</td>
-                      <td className="py-2 px-3 font-medium">{c.name}</td>
-                      <td className="py-2 px-3 text-right font-bold">{c.count}</td>
-                      <td className="py-2 px-3 text-right text-gray-500">
-                        {overall.total > 0 ? ((c.count / overall.total) * 100).toFixed(1) : 0}%
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-6 text-center text-gray-400"
+                      >
+                        No data
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    companyData.map((c, i) => (
+                      <tr key={i} className="border-b hover:bg-gray-50">
+                        <td className="py-2 px-3 text-gray-400">{i + 1}</td>
+                        <td className="py-2 px-3 font-medium">{c.name}</td>
+                        <td className="py-2 px-3 text-right font-bold">
+                          {c.count}
+                        </td>
+                        <td className="py-2 px-3 text-right text-gray-500">
+                          {overall.total > 0
+                            ? ((c.count / overall.total) * 100).toFixed(1)
+                            : 0}
+                          %
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -390,24 +500,44 @@ export default function StudyPlanStats() {
                 <thead>
                   <tr className="border-b text-left">
                     <th className="py-2 px-3 font-semibold text-gray-600">#</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600">Role</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">Plans</th>
-                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">Share</th>
+                    <th className="py-2 px-3 font-semibold text-gray-600">
+                      Role
+                    </th>
+                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">
+                      Plans
+                    </th>
+                    <th className="py-2 px-3 font-semibold text-gray-600 text-right">
+                      Share
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {roleData.length === 0 ? (
-                    <tr><td colSpan={4} className="py-6 text-center text-gray-400">No data</td></tr>
-                  ) : roleData.map((r, i) => (
-                    <tr key={i} className="border-b hover:bg-gray-50">
-                      <td className="py-2 px-3 text-gray-400">{i + 1}</td>
-                      <td className="py-2 px-3 font-medium">{r.name}</td>
-                      <td className="py-2 px-3 text-right font-bold">{r.count}</td>
-                      <td className="py-2 px-3 text-right text-gray-500">
-                        {overall.total > 0 ? ((r.count / overall.total) * 100).toFixed(1) : 0}%
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-6 text-center text-gray-400"
+                      >
+                        No data
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    roleData.map((r, i) => (
+                      <tr key={i} className="border-b hover:bg-gray-50">
+                        <td className="py-2 px-3 text-gray-400">{i + 1}</td>
+                        <td className="py-2 px-3 font-medium">{r.name}</td>
+                        <td className="py-2 px-3 text-right font-bold">
+                          {r.count}
+                        </td>
+                        <td className="py-2 px-3 text-right text-gray-500">
+                          {overall.total > 0
+                            ? ((r.count / overall.total) * 100).toFixed(1)
+                            : 0}
+                          %
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
