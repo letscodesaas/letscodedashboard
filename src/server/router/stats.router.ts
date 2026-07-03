@@ -395,6 +395,118 @@ export const statsRouter = router({
       };
     }),
 
+  getStudyPlanStats: publicProcedure
+    .input(z.object({ days: z.number().default(30) }))
+    .query(async (opts) => {
+      const { input } = opts;
+      const db = opts.ctx.db;
+
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - input.days);
+
+      const match = { tool: 'study_plan', createdAt: { $gte: startDate } };
+
+      const [
+        overallResult,
+        topCompanies,
+        topRoles,
+        experienceLevels,
+        planConfig,
+        dailyTrend,
+      ] = await Promise.all([
+        db.ToolUsage.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              successCount: { $sum: { $cond: ['$success', 1, 0] } },
+              failureCount: { $sum: { $cond: ['$success', 0, 1] } },
+              avgResponseTime: { $avg: '$responseTimeMs' },
+              uniqueUsers: { $addToSet: '$userId' },
+              avgTotalDays: { $avg: '$metadata.totalDays' },
+              avgHoursPerDay: { $avg: '$metadata.hoursPerDay' },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              total: 1,
+              successCount: 1,
+              failureCount: 1,
+              avgResponseTime: { $round: ['$avgResponseTime', 0] },
+              uniqueUsers: { $size: '$uniqueUsers' },
+              avgTotalDays: { $round: ['$avgTotalDays', 1] },
+              avgHoursPerDay: { $round: ['$avgHoursPerDay', 1] },
+              successRate: {
+                $round: [
+                  { $multiply: [{ $divide: ['$successCount', '$total'] }, 100] },
+                  1,
+                ],
+              },
+            },
+          },
+        ]),
+
+        db.ToolUsage.aggregate([
+          { $match: { ...match, 'metadata.company': { $exists: true, $ne: '' } } },
+          { $group: { _id: '$metadata.company', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+
+        db.ToolUsage.aggregate([
+          { $match: { ...match, 'metadata.targetRole': { $exists: true, $ne: '' } } },
+          { $group: { _id: '$metadata.targetRole', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+
+        db.ToolUsage.aggregate([
+          { $match: { ...match, 'metadata.experienceLevel': { $exists: true, $ne: '' } } },
+          { $group: { _id: '$metadata.experienceLevel', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+
+        db.ToolUsage.aggregate([
+          { $match: { ...match, success: true } },
+          {
+            $bucket: {
+              groupBy: '$metadata.totalDays',
+              boundaries: [0, 8, 15, 22, 31, 61, 91],
+              default: '90+',
+              output: { count: { $sum: 1 } },
+            },
+          },
+        ]),
+
+        db.ToolUsage.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+              total: { $sum: 1 },
+              success: { $sum: { $cond: ['$success', 1, 0] } },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ]),
+      ]);
+
+      const overall = overallResult[0] || {
+        total: 0,
+        successCount: 0,
+        failureCount: 0,
+        avgResponseTime: 0,
+        uniqueUsers: 0,
+        avgTotalDays: 0,
+        avgHoursPerDay: 0,
+        successRate: 0,
+      };
+
+      return { overall, topCompanies, topRoles, experienceLevels, planConfig, dailyTrend };
+    }),
+
   getUserJobPipeline: publicProcedure
     .input(z.object({ days: z.number().default(30) }))
     .query(async (opts) => {
@@ -460,7 +572,10 @@ export const statsRouter = router({
       // Build a lookup map for latest status by (userEmail, jobId)
       const statusMap = new Map<string, string>();
       statusChanges.forEach(
-        (s: { _id: { userEmail: string; jobId: string }; latestStatus: string }) => {
+        (s: {
+          _id: { userEmail: string; jobId: string };
+          latestStatus: string;
+        }) => {
           if (s._id.jobId) {
             statusMap.set(`${s._id.userEmail}::${s._id.jobId}`, s.latestStatus);
           }

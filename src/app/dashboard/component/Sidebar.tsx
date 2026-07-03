@@ -122,6 +122,11 @@ const navigationItems = [
     icon: BarChart3,
   },
   {
+    title: 'Study Plan Stats',
+    url: '/dashboard/study-plan-stats',
+    icon: BarChart3,
+  },
+  {
     title: 'Feed Moderation',
     url: '/dashboard/feed-moderation',
     icon: ShieldCheck,
