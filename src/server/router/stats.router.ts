@@ -441,7 +441,16 @@ export const statsRouter = router({
               successRate: {
                 $round: [
                   {
-                    $multiply: [{ $divide: ['$successCount', '$total'] }, 100],
+                    $multiply: [
+                      {
+                        $cond: [
+                          { $eq: ['$total', 0] },
+                          0,
+                          { $divide: ['$successCount', '$total'] },
+                        ],
+                      },
+                      100,
+                    ],
                   },
                   1,
                 ],
@@ -489,15 +498,20 @@ export const statsRouter = router({
           { $match: { ...match, success: true } },
           {
             $addFields: {
+              _days: { $toInt: { $ifNull: ['$metadata.totalDays', 0] } },
+            },
+          },
+          {
+            $addFields: {
               daysBucket: {
                 $switch: {
                   branches: [
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 7] }, then: '1–7 days' },
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 14] }, then: '8–14 days' },
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 21] }, then: '15–21 days' },
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 30] }, then: '22–30 days' },
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 60] }, then: '31–60 days' },
-                    { case: { $lte: [{ $toInt: { $ifNull: ['$metadata.totalDays', 0] } }, 90] }, then: '61–90 days' },
+                    { case: { $lte: ['$_days', 7] }, then: '1–7 days' },
+                    { case: { $lte: ['$_days', 14] }, then: '8–14 days' },
+                    { case: { $lte: ['$_days', 21] }, then: '15–21 days' },
+                    { case: { $lte: ['$_days', 30] }, then: '22–30 days' },
+                    { case: { $lte: ['$_days', 60] }, then: '31–60 days' },
+                    { case: { $lte: ['$_days', 90] }, then: '61–90 days' },
                   ],
                   default: '90+ days',
                 },

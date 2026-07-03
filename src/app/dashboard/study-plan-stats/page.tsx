@@ -43,7 +43,6 @@ const COLORS = [
   '#f97316',
 ];
 
-
 interface StatData {
   overall: {
     total: number;
@@ -73,8 +72,12 @@ export default function StudyPlanStats() {
     setError(null);
     trpc.stats.getStudyPlanStats
       .query({ days })
-      .then((data) => { setStats(data); })
-      .catch((err) => { setError(String(err?.message ?? err)); })
+      .then((data) => {
+        setStats(data);
+      })
+      .catch((err) => {
+        setError(String(err?.message ?? err));
+      })
       .finally(() => setLoading(false));
   }, [days]);
 
@@ -88,7 +91,9 @@ export default function StudyPlanStats() {
 
   if (error) {
     return (
-      <div className="p-6 text-center text-red-500">Error loading stats: {error}</div>
+      <div className="p-6 text-center text-red-500">
+        Error loading stats: {error}
+      </div>
     );
   }
 
@@ -187,7 +192,7 @@ export default function StudyPlanStats() {
               {overall.uniqueUsers}
             </div>
             <p className="text-xs text-gray-400 mt-0.5">
-              {overall.total > 0
+              {overall.uniqueUsers > 0
                 ? (overall.total / overall.uniqueUsers).toFixed(1)
                 : 0}{' '}
               plans/user
