@@ -84,6 +84,7 @@ const TOOL_NAMES: Record<string, string> = {
   job_ready_score: 'Job Ready Score',
   mock_test: 'Mock Test',
   github_optimizer: 'GitHub Optimizer',
+  study_plan: 'Study Plan Generator',
 };
 
 export default function AIToolsStats() {
