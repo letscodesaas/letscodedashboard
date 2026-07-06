@@ -82,6 +82,26 @@ export const productsPolicy = (policy: string) => {
   }
 };
 
+// Interview experiences are moderated (approve/reject/feature), not created
+// from the dashboard, so there's no 'Create' tier — just no access or Manage.
+export const interviewExperiencePolicy = (policy: string) => {
+  if (policy == '1') {
+    return {
+      title: 'interviewExperience',
+      access: true,
+      resources: ['Manage'],
+      link: ['/dashboard/interview-experience'],
+    };
+  }
+
+  return {
+    title: 'interviewExperience',
+    access: false,
+    resources: [],
+    link: [],
+  };
+};
+
 export const newslettersPolicy = (policy: string) => {
   if (policy == '0') {
     return {

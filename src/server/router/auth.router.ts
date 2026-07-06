@@ -29,6 +29,12 @@ const userVerifyType = z.object({
   id: z.string(),
 });
 
+const userAccessUpdateType = z.object({
+  id: z.string(),
+  role: z.string(),
+  policy: z.array(policySchema),
+});
+
 export const authRouter = router({
   signup: publicProcedure.input(userType).mutation(async (opts) => {
     try {
@@ -113,6 +119,32 @@ export const authRouter = router({
       throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
     }
   }),
+  me: publicProcedure.input(userVerifyType).query(async (opts) => {
+    try {
+      const { input } = opts;
+      if (!input) {
+        throw new TRPCError({ code: 'BAD_REQUEST' });
+      }
+      const user = await opts.ctx.db.Auth.findById(input.id);
+      if (!user) {
+        throw new TRPCError({ code: 'NOT_FOUND' });
+      }
+      return {
+        status: 200,
+        message: {
+          role: user.role,
+          policy: user.policy,
+          verified: user.verified,
+        },
+      };
+    } catch (error) {
+      console.log(error);
+      if (error instanceof TRPCError) {
+        throw error;
+      }
+      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+    }
+  }),
   users: publicProcedure.query(async (opts) => {
     try {
       const data = await opts.ctx.db.Auth.find({});
@@ -125,6 +157,62 @@ export const authRouter = router({
       };
     } catch (error) {
       console.log(error);
+      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+    }
+  }),
+  updateAccess: publicProcedure
+    .input(userAccessUpdateType)
+    .mutation(async (opts) => {
+      try {
+        const { input } = opts;
+        if (!input) {
+          throw new TRPCError({ code: 'BAD_REQUEST' });
+        }
+        const updated = await opts.ctx.db.Auth.findByIdAndUpdate(input.id, {
+          role: input.role,
+          policy: input.policy,
+        });
+        if (!updated) {
+          throw new TRPCError({ code: 'NOT_FOUND' });
+        }
+        return {
+          status: 200,
+          message: 'updated',
+        };
+      } catch (error) {
+        console.log(error);
+        if (error instanceof TRPCError) {
+          throw error;
+        }
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+      }
+    }),
+  delete: publicProcedure.input(userVerifyType).mutation(async (opts) => {
+    try {
+      const { input } = opts;
+      if (!input) {
+        throw new TRPCError({ code: 'BAD_REQUEST' });
+      }
+      const user = await opts.ctx.db.Auth.findById(input.id);
+      if (!user) {
+        throw new TRPCError({ code: 'NOT_FOUND' });
+      }
+      if (user.role === 'admin') {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'Admin users cannot be deleted',
+        });
+      }
+      await opts.ctx.db.Auth.findByIdAndDelete(input.id);
+      return {
+        status: 200,
+        message: 'deleted',
+      };
+    } catch (error) {
+      console.log(error);
+      if (error instanceof TRPCError) {
+        throw error;
+      }
       throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
     }
   }),

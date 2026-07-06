@@ -92,12 +92,15 @@ export function LoginForm({
         <div className="grid gap-2">
           <div className="flex items-center">
             <Label htmlFor="password">Password</Label>
-            <a
-              href="#"
-              className="ml-auto text-sm underline-offset-4 hover:underline"
+            <button
+              type="button"
+              onClick={() =>
+                toast.info('Contact your admin to reset your password.')
+              }
+              className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:underline"
             >
               Forgot your password?
-            </a>
+            </button>
           </div>
           <div className="relative">
             <Input

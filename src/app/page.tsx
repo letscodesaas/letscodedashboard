@@ -1,4 +1,6 @@
 /* eslint-disable react/no-unescaped-entities */
+'use client';
+import { useState } from 'react';
 import { LoginForm } from '@/components/ui/login-form';
 import { Shield, Users, BarChart3, Settings } from 'lucide-react';
 
@@ -6,18 +8,27 @@ const LetsCodeLogo =
   'https://d3l4smlx4vuygm.cloudfront.net/IMG_20250123_135429_806.webp';
 
 export default function AdminLoginPage() {
+  const [logoFailed, setLogoFailed] = useState(false);
+
   return (
     <div className="grid h-screen lg:grid-cols-2">
       {/* Left side - Admin Login Form */}
       <div className="flex flex-col gap-6 p-6 md:p-10 bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
         {/* Logo and Brand */}
         <div className="flex items-center gap-3 md:justify-start justify-center">
-          <div className="relative h-12 w-12 overflow-hidden rounded-xl shadow-lg ring-1 ring-slate-200 dark:ring-slate-800">
-            <img
-              src={LetsCodeLogo || '/placeholder.svg'}
-              alt="Let's Code Logo"
-              className="h-full w-full object-cover"
-            />
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-100 dark:ring-slate-800">
+            {logoFailed ? (
+              <span className="text-sm font-bold text-white dark:text-slate-900">
+                LC
+              </span>
+            ) : (
+              <img
+                src={LetsCodeLogo}
+                alt="Let's Code Logo"
+                className="h-full w-full object-cover"
+                onError={() => setLogoFailed(true)}
+              />
+            )}
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -36,16 +47,6 @@ export default function AdminLoginPage() {
               <LoginForm />
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="text-center space-y-2">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            © 2024 Let's Code. Admin Portal v2.1.0
-          </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            For technical support, contact IT at support@letscode.com
-          </p>
         </div>
       </div>
 

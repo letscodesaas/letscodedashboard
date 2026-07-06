@@ -31,6 +31,7 @@ export const DetailModal = ({
   loading,
   setShowDeleteConfirm,
   setShowRejectModal,
+  isAdmin,
 }: {
   selectedExperience: InterviewExperience;
   setShowDetailModal: (show: boolean) => void;
@@ -39,6 +40,7 @@ export const DetailModal = ({
   loading: boolean;
   setShowDeleteConfirm: (show: boolean) => void;
   setShowRejectModal: (show: boolean) => void;
+  isAdmin: boolean;
 }) => {
   const status = getStatus(selectedExperience);
 
@@ -549,6 +551,12 @@ export const DetailModal = ({
               }}
               variant="destructive"
               className="px-6"
+              disabled={!isAdmin}
+              title={
+                isAdmin
+                  ? undefined
+                  : 'Only admins can delete interview experiences'
+              }
             >
               Delete
             </Button>

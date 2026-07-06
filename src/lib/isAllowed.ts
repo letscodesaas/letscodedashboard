@@ -1,7 +1,13 @@
 import { decodeToken } from './decodeToken';
 import { Auth } from '@/models/Auth.Model';
 
-export const isAllowed = async (token: string, requiredRole: string) => {
+// policyIndex, when given, also allows members whose policy at that index
+// grants access — mirrors the Sidebar/AccessGuard per-feature policy gating.
+export const isAllowed = async (
+  token: string,
+  requiredRole: string,
+  policyIndex?: number
+) => {
   if (!token) {
     throw new Error('Token is required for authorization');
   }
@@ -20,8 +26,11 @@ export const isAllowed = async (token: string, requiredRole: string) => {
   }
   // role can be 'admin', 'member', 'teams';
 
-  // Check if the user has the required role
-  if (user.role !== requiredRole) {
+  const hasPolicyAccess =
+    policyIndex !== undefined && Boolean(user.policy?.[policyIndex]?.access);
+
+  // Check if the user has the required role (or policy-granted access)
+  if (user.role !== requiredRole && !hasPolicyAccess) {
     throw new Error(`${user.role} is not allowed to perform this action`);
   }
   return { userId: decoded.id, userRole: user.role, isAllow: true };

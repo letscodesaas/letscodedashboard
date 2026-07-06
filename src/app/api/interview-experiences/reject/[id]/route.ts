@@ -26,7 +26,7 @@ export async function PATCH(
   }
 
   try {
-    await isAllowed(token, 'admin');
+    await isAllowed(token, 'admin', 4);
     const experience = await InterviewExperience.findById(id);
     if (!experience) {
       console.error(`Experience with ID ${id} not found`);

@@ -53,6 +53,8 @@ export async function DELETE(
   const token = body.token;
 
   try {
+    // Deletion is admin-only — unlike approve/reject/feature/edit, members
+    // with the interviewExperience policy cannot delete (see Sidebar/UI).
     await isAllowed(token, 'admin');
 
     const experience = await InterviewExperience.findById(id);
@@ -108,7 +110,7 @@ export const PUT = async (
         { status: 401 }
       );
     }
-    await isAllowed(token, 'admin');
+    await isAllowed(token, 'admin', 4);
 
     // Validate fields
     const validationError = validateExperience(body);

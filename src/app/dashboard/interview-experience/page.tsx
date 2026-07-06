@@ -77,7 +77,8 @@ const InterviewExperience = () => {
   >(null);
   const [selectedExperiences, setSelectedExperiences] = useState<string[]>([]);
 
-  const { token } = useAuth();
+  const { token, role } = useAuth();
+  const isAdmin = role === 'admin';
 
   // UI State
   const [activeTab, setActiveTab] = useState<
@@ -697,7 +698,12 @@ const InterviewExperience = () => {
                         size="sm"
                         variant="destructive"
                         onClick={bulkDelete}
-                        disabled={loading}
+                        disabled={loading || !isAdmin}
+                        title={
+                          isAdmin
+                            ? undefined
+                            : 'Only admins can delete interview experiences'
+                        }
                       >
                         <Trash2 className="w-4 h-4 mr-1" />
                         Delete
@@ -1086,8 +1092,13 @@ const InterviewExperience = () => {
                               setSelectedExperienceId(exp._id);
                               setShowDeleteConfirm(true);
                             }}
-                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete"
+                            disabled={!isAdmin}
+                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-600"
+                            title={
+                              isAdmin
+                                ? 'Delete'
+                                : 'Only admins can delete interview experiences'
+                            }
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1173,6 +1184,7 @@ const InterviewExperience = () => {
           loading={loading}
           setShowDeleteConfirm={setShowDeleteConfirm}
           setShowRejectModal={setShowRejectModal}
+          isAdmin={isAdmin}
         />
       )}
 

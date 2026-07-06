@@ -25,7 +25,7 @@ export async function PATCH(
   }
   const token = body.token;
   try {
-    await isAllowed(token, 'admin');
+    await isAllowed(token, 'admin', 4);
     const experience = await InterviewExperience.findById(id);
     if (!experience) {
       return NextResponse.json(

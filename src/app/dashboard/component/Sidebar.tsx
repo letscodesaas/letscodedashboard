@@ -31,9 +31,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import {
   DropdownMenu,
@@ -41,13 +38,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { Separator } from '@radix-ui/react-separator';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -137,6 +130,7 @@ export function AppSidebar() {
   const pathname = usePathname();
   const LetsCodeLogo =
     'https://d3l4smlx4vuygm.cloudfront.net/IMG_20250123_135429_806.webp';
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const auth = useAuth();
   const { email, policy, id, role } = auth;
@@ -180,22 +174,8 @@ export function AppSidebar() {
     }
 
     // Non-admin: Policy-based access
-    if (policy?.[2]?.access) {
-      if (policy[2].resources.includes('Manage')) {
-        items.push({
-          title: 'Manage Teams',
-          url: '/dashboard/team/manage',
-          icon: Users,
-        });
-      }
-      if (policy[2].resources.includes('Create')) {
-        items.push({
-          title: 'Create Teams',
-          url: '/dashboard/team/create',
-          icon: Users,
-        });
-      }
-    }
+    // Team management is intentionally excluded here — members can never
+    // manage/create teams regardless of their policy (see accessControl.ts).
 
     if (policy?.[0]?.access) {
       if (policy[0].resources.includes('Create')) {
@@ -214,6 +194,14 @@ export function AppSidebar() {
       }
     }
 
+    if (policy?.[4]?.access) {
+      items.push({
+        title: 'Interview Experiences',
+        url: '/dashboard/interview-experience',
+        icon: MessageSquare,
+      });
+    }
+
     if (policy?.[1]?.access) {
       if (policy[1].resources.includes('Create')) {
         items.push({
@@ -230,10 +218,19 @@ export function AppSidebar() {
         });
       }
     }
+
+    if (policy?.[3]?.access) {
+      items.push({
+        title: 'Manage Newsletters',
+        url: '/dashboard/managenewsletters',
+        icon: Mail,
+      });
+    }
     return items;
   };
 
   const conditionalItems = getConditionalItems();
+  const visibleNavigationItems = role === 'admin' ? navigationItems : [];
   const userInitials = email?.split('@')[0]?.slice(0, 2)?.toUpperCase() || 'LC';
 
   return (
@@ -243,9 +240,17 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <a href="/dashboard" className="flex items-center gap-2">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  {/* <span className="text-xs font-bold">LC</span> */}
-                  <img src={LetsCodeLogo} alt="Logo" className="h-6 w-6" />
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                  {logoFailed ? (
+                    <span className="text-xs font-bold">LC</span>
+                  ) : (
+                    <img
+                      src={LetsCodeLogo}
+                      alt="Logo"
+                      className="h-6 w-6"
+                      onError={() => setLogoFailed(true)}
+                    />
+                  )}
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">LET'S CODE</span>
@@ -259,35 +264,26 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <Separator className="my-2" />
-      {/* <div className="px-4 text-sm text-muted-foreground">
-                Policy: {
-                    policy.map((p, index) => (
-                        <span key={index} className="inline-block mr-1">
-                            {p ? "✔️" : "❌"}
-                        </span>
-                    ))
-                }
-                Length: {policy.length} | Role: {role}
-            </div>
-            <Separator className="my-2" /> */}
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={pathname === item.url}>
-                    <a href={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {visibleNavigationItems.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {visibleNavigationItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild isActive={pathname === item.url}>
+                      <a href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {conditionalItems.length > 0 && (
           <SidebarGroup>
@@ -308,44 +304,6 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
-
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <Collapsible className="group/collapsible">
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton>
-                      <Settings />
-                      <span>Account</span>
-                      <ChevronDown className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton asChild>
-                          <a href="/dashboard/profile">
-                            <User />
-                            <span>Profile</span>
-                          </a>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton asChild>
-                          <a href="/dashboard/security">
-                            <Settings />
-                            <span>Security</span>
-                          </a>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter>
@@ -359,7 +317,7 @@ export function AppSidebar() {
                 >
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage src="/placeholder.svg" alt={email} />
-                    <AvatarFallback className="rounded-lg">
+                    <AvatarFallback className="rounded-lg bg-gradient-to-br from-primary to-primary/70 text-primary-foreground">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
