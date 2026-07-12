@@ -120,6 +120,11 @@ const navigationItems = [
     icon: BarChart3,
   },
   {
+    title: 'DSA Sheet Stats',
+    url: '/dashboard/dsa-sheet-stats',
+    icon: BarChart3,
+  },
+  {
     title: 'Feed Moderation',
     url: '/dashboard/feed-moderation',
     icon: ShieldCheck,

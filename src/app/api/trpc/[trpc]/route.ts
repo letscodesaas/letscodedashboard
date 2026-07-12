@@ -8,6 +8,8 @@ import { Questions } from '@/models/Question.Model';
 import { ContestRegister } from '@/models/Contest.Model';
 import { ToolUsage } from '@/models/ToolUsage.Model';
 import { StudyPlan } from '@/models/StudyPlan.Model';
+import { DsaSheetProgress } from '@/models/DsaSheetProgress.Model';
+import { DsaBuddy } from '@/models/DsaBuddy.Model';
 import mongoose from 'mongoose';
 
 let isConnected = false;
@@ -37,6 +39,8 @@ const handler = async (req: Request) => {
           ContestRegistation: ContestRegister,
           ToolUsage,
           StudyPlan,
+          DsaSheetProgress,
+          DsaBuddy,
         },
       };
     },

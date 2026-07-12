@@ -7,6 +7,8 @@ import { Questions } from '@/models/Question.Model';
 import { ContestRegister } from '@/models/Contest.Model';
 import { ToolUsage } from '@/models/ToolUsage.Model';
 import { StudyPlan } from '@/models/StudyPlan.Model';
+import { DsaSheetProgress } from '@/models/DsaSheetProgress.Model';
+import { DsaBuddy } from '@/models/DsaBuddy.Model';
 
 const t = initTRPC
   .context<{
@@ -19,6 +21,8 @@ const t = initTRPC
       ContestRegistation: typeof ContestRegister;
       ToolUsage: typeof ToolUsage;
       StudyPlan: typeof StudyPlan;
+      DsaSheetProgress: typeof DsaSheetProgress;
+      DsaBuddy: typeof DsaBuddy;
     };
   }>()
   .create();

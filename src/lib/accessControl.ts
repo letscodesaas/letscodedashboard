@@ -16,6 +16,7 @@ export const ADMIN_ONLY_ROUTES: { route: string; policyIndex?: number }[] = [
   { route: '/dashboard/resume-builder-stats' },
   { route: '/dashboard/job-tracker-stats' },
   { route: '/dashboard/study-plan-stats' },
+  { route: '/dashboard/dsa-sheet-stats' },
   { route: '/dashboard/feed-moderation' },
   // Team management can create/edit accounts and grant roles, so it's
   // always admin-only — members never get in via policy, unlike newsletters.

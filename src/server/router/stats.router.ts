@@ -1,5 +1,6 @@
 import { router, publicProcedure } from '../trpc';
 import { z } from 'zod';
+import { UserProfile } from '@/models/UserProfile.models';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ToolUsageModel = any;
@@ -28,6 +29,48 @@ function topNMetadata(
   return col.aggregate(pipeline);
 }
 
+// Computes current/longest streak from a set of YYYY-MM-DD activity dates.
+// "Current" still counts if the user was active yesterday but not yet today.
+function computeStreak(dates: string[]): { current: number; longest: number } {
+  const unique = Array.from(new Set(dates)).sort();
+  if (unique.length === 0) return { current: 0, longest: 0 };
+
+  const dateSet = new Set(unique);
+  const oneDay = 24 * 60 * 60 * 1000;
+  const toTime = (s: string) => new Date(`${s}T00:00:00Z`).getTime();
+
+  let longest = 1;
+  let run = 1;
+  for (let i = 1; i < unique.length; i++) {
+    const diff = (toTime(unique[i]) - toTime(unique[i - 1])) / oneDay;
+    run = diff === 1 ? run + 1 : 1;
+    if (run > longest) longest = run;
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const yesterdayStr = new Date(Date.now() - oneDay).toISOString().slice(0, 10);
+  let cursorTime: number;
+  if (dateSet.has(todayStr)) cursorTime = toTime(todayStr);
+  else if (dateSet.has(yesterdayStr)) cursorTime = toTime(yesterdayStr);
+  else return { current: 0, longest };
+
+  let current = 0;
+  while (dateSet.has(new Date(cursorTime).toISOString().slice(0, 10))) {
+    current += 1;
+    cursorTime -= oneDay;
+  }
+  return { current, longest };
+}
+
+function streakBucket(current: number): string {
+  if (current === 0) return '0';
+  if (current <= 3) return '1';
+  if (current <= 7) return '4';
+  if (current <= 14) return '8';
+  if (current <= 30) return '15';
+  return '30+';
+}
+
 function dailyTrendPipeline(col: ToolUsageModel, baseMatch: object) {
   return col.aggregate([
     { $match: baseMatch },
@@ -51,7 +94,13 @@ export const statsRouter = router({
         search: z.string().optional(),
         level: z.string().optional(),
         sortBy: z
-          .enum(['createdAt', 'totalDays', 'hoursPerDay', 'currentStreak', 'longestStreak'])
+          .enum([
+            'createdAt',
+            'totalDays',
+            'hoursPerDay',
+            'currentStreak',
+            'longestStreak',
+          ])
           .default('createdAt'),
         sortDir: z.enum(['asc', 'desc']).default('desc'),
       })
@@ -84,24 +133,40 @@ export const statsRouter = router({
         },
         {
           $addFields: {
-            email: { $ifNull: [{ $arrayElemAt: ['$_profile.email', 0] }, null] },
+            email: {
+              $ifNull: [{ $arrayElemAt: ['$_profile.email', 0] }, null],
+            },
           },
         },
         { $project: { _profile: 0, days: 0, overview: 0 } },
-        ...(andConditions.length > 0 ? [{ $match: { $and: andConditions } }] : []),
+        ...(andConditions.length > 0
+          ? [{ $match: { $and: andConditions } }]
+          : []),
         {
           $facet: {
-            data: [{ $sort: sortStage }, { $skip: skip }, { $limit: input.limit }],
+            data: [
+              { $sort: sortStage },
+              { $skip: skip },
+              { $limit: input.limit },
+            ],
             total: [{ $count: 'n' }],
           },
         },
       ];
 
       const [result] = await col.aggregate(pipeline);
-      const plans = (result as { data: unknown[]; total: { n: number }[] }).data ?? [];
-      const total = (result as { data: unknown[]; total: { n: number }[] }).total[0]?.n ?? 0;
+      const plans =
+        (result as { data: unknown[]; total: { n: number }[] }).data ?? [];
+      const total =
+        (result as { data: unknown[]; total: { n: number }[] }).total[0]?.n ??
+        0;
 
-      return { plans, total, page: input.page, totalPages: Math.ceil(total / input.limit) };
+      return {
+        plans,
+        total,
+        page: input.page,
+        totalPages: Math.ceil(total / input.limit),
+      };
     }),
 
   getStudyPlanAggStats: publicProcedure
@@ -111,85 +176,107 @@ export const statsRouter = router({
       const since = makeStartDate(opts.input.days);
       const match = { createdAt: { $gte: since } };
 
-      const [overall, topCompanies, topRoles, expLevels, dailyTrend, planDuration, streakDist] =
-        await Promise.all([
-          col.aggregate([
-            { $match: match },
-            {
-              $group: {
-                _id: null,
-                total: { $sum: 1 },
-                uniqueUsers: { $addToSet: '$userId' },
-                avgDays: { $avg: '$totalDays' },
-                avgHours: { $avg: '$hoursPerDay' },
-                avgStreak: { $avg: '$currentStreak' },
-                maxStreak: { $max: '$longestStreak' },
-                activeStreaks: { $sum: { $cond: [{ $gt: ['$currentStreak', 0] }, 1, 0] } },
+      const [
+        overall,
+        topCompanies,
+        topRoles,
+        expLevels,
+        dailyTrend,
+        planDuration,
+        streakDist,
+      ] = await Promise.all([
+        col.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              uniqueUsers: { $addToSet: '$userId' },
+              avgDays: { $avg: '$totalDays' },
+              avgHours: { $avg: '$hoursPerDay' },
+              avgStreak: { $avg: '$currentStreak' },
+              maxStreak: { $max: '$longestStreak' },
+              activeStreaks: {
+                $sum: { $cond: [{ $gt: ['$currentStreak', 0] }, 1, 0] },
               },
             },
-            {
-              $project: {
-                _id: 0, total: 1, activeStreaks: 1, maxStreak: 1,
-                uniqueUsers: { $size: '$uniqueUsers' },
-                avgDays: { $round: ['$avgDays', 1] },
-                avgHours: { $round: ['$avgHours', 1] },
-                avgStreak: { $round: ['$avgStreak', 1] },
-              },
+          },
+          {
+            $project: {
+              _id: 0,
+              total: 1,
+              activeStreaks: 1,
+              maxStreak: 1,
+              uniqueUsers: { $size: '$uniqueUsers' },
+              avgDays: { $round: ['$avgDays', 1] },
+              avgHours: { $round: ['$avgHours', 1] },
+              avgStreak: { $round: ['$avgStreak', 1] },
             },
-          ]),
-          col.aggregate([
-            { $match: match },
-            { $group: { _id: '$company', count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-            { $limit: 10 },
-          ]),
-          col.aggregate([
-            { $match: match },
-            { $group: { _id: '$targetRole', count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-            { $limit: 10 },
-          ]),
-          col.aggregate([
-            { $match: match },
-            { $group: { _id: '$experienceLevel', count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-          ]),
-          col.aggregate([
-            { $match: match },
-            {
-              $group: {
-                _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-                count: { $sum: 1 },
+          },
+        ]),
+        col.aggregate([
+          { $match: match },
+          { $group: { _id: '$company', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        col.aggregate([
+          { $match: match },
+          { $group: { _id: '$targetRole', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        col.aggregate([
+          { $match: match },
+          { $group: { _id: '$experienceLevel', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        col.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
               },
+              count: { $sum: 1 },
             },
-            { $sort: { _id: 1 } },
-          ]),
-          col.aggregate([
-            { $match: match },
-            {
-              $bucket: {
-                groupBy: '$totalDays',
-                boundaries: [7, 15, 22, 31, 61, 91],
-                default: '90+',
-                output: { count: { $sum: 1 } },
-              },
+          },
+          { $sort: { _id: 1 } },
+        ]),
+        col.aggregate([
+          { $match: match },
+          {
+            $bucket: {
+              groupBy: '$totalDays',
+              boundaries: [7, 15, 22, 31, 61, 91],
+              default: '90+',
+              output: { count: { $sum: 1 } },
             },
-          ]),
-          col.aggregate([
-            { $match: { ...match, longestStreak: { $gt: 0 } } },
-            {
-              $bucket: {
-                groupBy: '$longestStreak',
-                boundaries: [1, 4, 8, 15, 31],
-                default: '30+',
-                output: { count: { $sum: 1 } },
-              },
+          },
+        ]),
+        col.aggregate([
+          { $match: { ...match, longestStreak: { $gt: 0 } } },
+          {
+            $bucket: {
+              groupBy: '$longestStreak',
+              boundaries: [1, 4, 8, 15, 31],
+              default: '30+',
+              output: { count: { $sum: 1 } },
             },
-          ]),
-        ]);
+          },
+        ]),
+      ]);
 
       return {
-        overall: overall[0] ?? { total: 0, uniqueUsers: 0, avgDays: 0, avgHours: 0, avgStreak: 0, maxStreak: 0, activeStreaks: 0 },
+        overall: overall[0] ?? {
+          total: 0,
+          uniqueUsers: 0,
+          avgDays: 0,
+          avgHours: 0,
+          avgStreak: 0,
+          maxStreak: 0,
+          activeStreaks: 0,
+        },
         topCompanies,
         topRoles,
         expLevels,
@@ -912,5 +999,289 @@ export const statsRouter = router({
       );
 
       return pipeline;
+    }),
+
+  getDsaSheetAggStats: publicProcedure
+    .input(z.object({ days: z.number().default(30) }))
+    .query(async (opts) => {
+      const db = opts.ctx.db;
+      const since = makeStartDate(opts.input.days);
+      const sinceStr = since.toISOString().slice(0, 10);
+
+      interface ProgressDoc {
+        userId: string;
+        sheet: string;
+        completedProblemIds?: string[];
+        activityDates?: string[];
+      }
+
+      const [progressDocs, sheetTotals, buddyStatusCounts] = await Promise.all([
+        db.DsaSheetProgress.find({})
+          .select('userId sheet completedProblemIds activityDates')
+          .lean() as unknown as Promise<ProgressDoc[]>,
+        db.DsaSheetProgress.aggregate([
+          {
+            $group: {
+              _id: '$sheet',
+              completions: { $sum: { $size: '$completedProblemIds' } },
+              users: { $addToSet: '$userId' },
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              completions: 1,
+              userCount: { $size: '$users' },
+            },
+          },
+        ]),
+        db.DsaBuddy.aggregate([
+          { $group: { _id: '$status', count: { $sum: 1 } } },
+        ]),
+      ]);
+
+      const byUser = new Map<
+        string,
+        { completed: number; dates: Set<string> }
+      >();
+      for (const doc of progressDocs) {
+        const entry = byUser.get(doc.userId) ?? {
+          completed: 0,
+          dates: new Set<string>(),
+        };
+        entry.completed += doc.completedProblemIds?.length ?? 0;
+        for (const d of doc.activityDates ?? []) entry.dates.add(d);
+        byUser.set(doc.userId, entry);
+      }
+
+      let totalCompleted = 0;
+      let activeStreaks = 0;
+      let streakSum = 0;
+      let maxStreak = 0;
+      const streakBuckets: Record<string, number> = {
+        '0': 0,
+        '1': 0,
+        '4': 0,
+        '8': 0,
+        '15': 0,
+        '30+': 0,
+      };
+      const dailyActivity = new Map<string, Set<string>>();
+
+      for (const [userId, entry] of Array.from(byUser.entries())) {
+        totalCompleted += entry.completed;
+        const { current, longest } = computeStreak(Array.from(entry.dates));
+        if (current > 0) {
+          activeStreaks += 1;
+          streakSum += current;
+        }
+        if (longest > maxStreak) maxStreak = longest;
+        streakBuckets[streakBucket(current)] += 1;
+
+        for (const d of Array.from(entry.dates)) {
+          if (d >= sinceStr) {
+            if (!dailyActivity.has(d)) dailyActivity.set(d, new Set());
+            dailyActivity.get(d)!.add(userId);
+          }
+        }
+      }
+
+      const dailyTrend = Array.from(dailyActivity.entries())
+        .map(([date, users]) => ({ _id: date, count: users.size }))
+        .sort((a, b) => (a._id < b._id ? -1 : 1));
+
+      const buddyStatus = { pending: 0, accepted: 0, declined: 0 };
+      for (const row of buddyStatusCounts as { _id: string; count: number }[]) {
+        if (row._id in buddyStatus) {
+          buddyStatus[row._id as keyof typeof buddyStatus] = row.count;
+        }
+      }
+
+      return {
+        overall: {
+          totalUsers: byUser.size,
+          totalCompleted,
+          activeStreaks,
+          avgStreak:
+            activeStreaks > 0
+              ? Math.round((streakSum / activeStreaks) * 10) / 10
+              : 0,
+          maxStreak,
+          totalInvites:
+            buddyStatus.pending + buddyStatus.accepted + buddyStatus.declined,
+          acceptedBuddies: buddyStatus.accepted,
+          pendingInvites: buddyStatus.pending,
+        },
+        sheetTotals,
+        streakBuckets: Object.entries(streakBuckets).map(([_id, count]) => ({
+          _id,
+          count,
+        })),
+        buddyStatus: Object.entries(buddyStatus).map(([_id, count]) => ({
+          _id,
+          count,
+        })),
+        dailyTrend,
+      };
+    }),
+
+  getDsaSheetUsers: publicProcedure
+    .input(
+      z.object({
+        page: z.number().default(1),
+        limit: z.number().default(20),
+        search: z.string().optional(),
+        sortBy: z
+          .enum([
+            'totalCompleted',
+            'serviceCompleted',
+            'productCompleted',
+            'currentStreak',
+            'longestStreak',
+            'buddyCount',
+            'lastActive',
+          ])
+          .default('totalCompleted'),
+        sortDir: z.enum(['asc', 'desc']).default('desc'),
+      })
+    )
+    .query(async (opts) => {
+      const db = opts.ctx.db;
+      const { input } = opts;
+
+      interface ProgressDoc {
+        userId: string;
+        sheet: string;
+        completedProblemIds?: string[];
+        activityDates?: string[];
+      }
+
+      const progressDocs = (await db.DsaSheetProgress.find({})
+        .select('userId sheet completedProblemIds activityDates')
+        .lean()) as unknown as ProgressDoc[];
+
+      const byUser = new Map<
+        string,
+        {
+          serviceCompleted: number;
+          productCompleted: number;
+          dates: Set<string>;
+        }
+      >();
+      for (const doc of progressDocs) {
+        const entry = byUser.get(doc.userId) ?? {
+          serviceCompleted: 0,
+          productCompleted: 0,
+          dates: new Set<string>(),
+        };
+        const count = doc.completedProblemIds?.length ?? 0;
+        if (doc.sheet === 'service-based') entry.serviceCompleted += count;
+        else if (doc.sheet === 'product-based') entry.productCompleted += count;
+        for (const d of doc.activityDates ?? []) entry.dates.add(d);
+        byUser.set(doc.userId, entry);
+      }
+
+      const userIds = Array.from(byUser.keys());
+      const userIdSet = new Set(userIds);
+
+      interface ProfileDoc {
+        userId: string;
+        email?: string;
+        username?: string;
+        firstname?: string;
+        lastname?: string;
+      }
+      interface BuddyDoc {
+        requesterId: string;
+        recipientId: string;
+      }
+
+      const [profiles, acceptedBuddyRows] = await Promise.all([
+        UserProfile.find({ userId: { $in: userIds } })
+          .select('userId email username firstname lastname')
+          .lean() as unknown as Promise<ProfileDoc[]>,
+        db.DsaBuddy.find({
+          status: 'accepted',
+          $or: [
+            { requesterId: { $in: userIds } },
+            { recipientId: { $in: userIds } },
+          ],
+        })
+          .select('requesterId recipientId')
+          .lean() as unknown as Promise<BuddyDoc[]>,
+      ]);
+
+      const profileMap = new Map(profiles.map((p) => [p.userId, p]));
+      const buddyCountMap = new Map<string, number>();
+      for (const row of acceptedBuddyRows) {
+        if (userIdSet.has(row.requesterId)) {
+          buddyCountMap.set(
+            row.requesterId,
+            (buddyCountMap.get(row.requesterId) ?? 0) + 1
+          );
+        }
+        if (userIdSet.has(row.recipientId)) {
+          buddyCountMap.set(
+            row.recipientId,
+            (buddyCountMap.get(row.recipientId) ?? 0) + 1
+          );
+        }
+      }
+
+      const rows = userIds.map((userId) => {
+        const entry = byUser.get(userId)!;
+        const totalCompleted = entry.serviceCompleted + entry.productCompleted;
+        const { current, longest } = computeStreak(Array.from(entry.dates));
+        const sortedDates = Array.from(entry.dates).sort();
+        const lastActive =
+          sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : null;
+        const profile = profileMap.get(userId);
+        return {
+          userId,
+          email: profile?.email ?? null,
+          username: profile?.username ?? null,
+          name:
+            profile?.firstname && profile?.lastname
+              ? `${profile.firstname} ${profile.lastname}`
+              : null,
+          serviceCompleted: entry.serviceCompleted,
+          productCompleted: entry.productCompleted,
+          totalCompleted,
+          currentStreak: current,
+          longestStreak: longest,
+          buddyCount: buddyCountMap.get(userId) ?? 0,
+          lastActive,
+        };
+      });
+
+      let filtered = rows;
+      if (input.search) {
+        const term = input.search.toLowerCase();
+        filtered = rows.filter(
+          (r) =>
+            r.email?.toLowerCase().includes(term) ||
+            r.username?.toLowerCase().includes(term) ||
+            r.name?.toLowerCase().includes(term)
+        );
+      }
+
+      filtered = [...filtered].sort((a, b) => {
+        const av = a[input.sortBy] ?? (input.sortBy === 'lastActive' ? '' : 0);
+        const bv = b[input.sortBy] ?? (input.sortBy === 'lastActive' ? '' : 0);
+        if (av === bv) return 0;
+        const cmp = av > bv ? 1 : -1;
+        return input.sortDir === 'asc' ? cmp : -cmp;
+      });
+
+      const total = filtered.length;
+      const start = (input.page - 1) * input.limit;
+      const pageRows = filtered.slice(start, start + input.limit);
+
+      return {
+        users: pageRows,
+        total,
+        page: input.page,
+        totalPages: Math.max(1, Math.ceil(total / input.limit)),
+      };
     }),
 });
