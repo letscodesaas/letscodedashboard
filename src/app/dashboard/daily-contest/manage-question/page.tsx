@@ -1,11 +1,7 @@
-import React from 'react'
+import React from 'react';
 
 function Page() {
-  return (
-    <div>
-      
-    </div>
-  )
+  return <div></div>;
 }
 
-export default Page
+export default Page;

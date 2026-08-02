@@ -21,7 +21,8 @@ export const POST = async (request: NextRequest) => {
       !startDate ||
       !endDate ||
       !StartTime ||
-      !endTime) {
+      !endTime
+    ) {
       return NextResponse.json(
         { message: 'ALL fields are required' },
         { status: 400 }

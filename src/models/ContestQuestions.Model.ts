@@ -5,36 +5,36 @@ const contestQuestionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'dailycontest',
   },
-  questionName:{
-    type:String,
-    required:true
+  questionName: {
+    type: String,
+    required: true,
   },
-  questionDescription:{
-    type:String,
-    required:true
+  questionDescription: {
+    type: String,
+    required: true,
   },
-  testInput:{
-    type:String,
-    required:true
+  testInput: {
+    type: String,
+    required: true,
   },
-  testOutput:{
-    type:String,
-    required:true
+  testOutput: {
+    type: String,
+    required: true,
   },
-  expectedInput:{
-    type:String,
-    required:true
+  expectedInput: {
+    type: String,
+    required: true,
   },
-  expectedOutput:{
-    type:String,
-    required:true
+  expectedOutput: {
+    type: String,
+    required: true,
   },
-  tags:{
-    type:String
+  tags: {
+    type: String,
   },
-  score:{
-    type:String
-  }
+  score: {
+    type: String,
+  },
 });
 
 export const ContestQuestion =

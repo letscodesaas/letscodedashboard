@@ -14,10 +14,10 @@ const dailyContestRegistationSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    contestId:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:'dailycontest'
-    }
+    contestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'dailycontest',
+    },
   },
   { timestamps: true }
 );

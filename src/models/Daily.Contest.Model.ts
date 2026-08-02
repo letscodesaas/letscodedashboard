@@ -1,33 +1,36 @@
 import mongoose from 'mongoose';
 
-const dailyContestUser = new mongoose.Schema({
-  contestName: {
-    type: String,
-    required: true,
-    unique: true,
+const dailyContestUser = new mongoose.Schema(
+  {
+    contestName: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    contestDescription: {
+      type: String,
+    },
+    startDate: {
+      type: String,
+    },
+    endDate: {
+      type: String,
+    },
+    StartTime: {
+      type: String,
+    },
+    endTime: {
+      type: String,
+    },
+    isContestEnd: {
+      type: Boolean,
+      default: false,
+    },
   },
-  contestDescription: {
-    type: String,
-  },
-  startDate: {
-    type: String,
-  },
-  endDate: {
-    type: String,
-  },
-  StartTime: {
-    type: String,
-  },
-  endTime: {
-    type: String,
-  },
-  isContestEnd:{
-    type:Boolean,
-    default:false
+  {
+    timestamps: true,
   }
-},{
-    timestamps:true
-});
+);
 
 export const DailyContest =
   mongoose.models.dailycontest ||

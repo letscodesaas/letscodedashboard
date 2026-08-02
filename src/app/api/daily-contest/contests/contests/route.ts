@@ -1,4 +1,4 @@
-import {  NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { DB } from '@/utils/db';
 import { DailyContest } from '@/models/Daily.Contest.Model';
 
