@@ -8,7 +8,7 @@ import { trpc } from '@/app/_trpc/client';
 
 function Page() {
   const [data, setData] = useState([]);
-  const [questionCount,setQuestionCount] = useState(0);
+  const [questionCount, setQuestionCount] = useState(0);
   useEffect(() => {
     (async function fetchData() {
       try {
@@ -18,7 +18,7 @@ function Page() {
       } catch (error) {
         console.log(error);
         setData([]);
-        setQuestionCount(0)
+        setQuestionCount(0);
       }
     })();
   }, []);
@@ -26,7 +26,7 @@ function Page() {
   return (
     <div>
       <div className="flex flex-row items-center justify-end gap-2">
-        <div className='bg-black text-white rounded-xl p-2'>
+        <div className="bg-black text-white rounded-xl p-2">
           <div>Question Count: {questionCount}</div>
         </div>
         <Link href={'/dashboard/questions/question'}>
