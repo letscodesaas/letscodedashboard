@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,6 +60,9 @@ function Page() {
   const [checking, setChecking] = useState(false);
   const [deadLinkJobs, setDeadLinkJobs] = useState<DeadLinkJob[] | null>(null);
   const [confirmJob, setConfirmJob] = useState<DeadLinkJob | null>(null);
+  const [selectedDead, setSelectedDead] = useState<Set<string>>(new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const [bulkDeactivating, setBulkDeactivating] = useState(false);
   const Router = useRouter();
 
   useEffect(() => {
@@ -105,6 +109,7 @@ function Page() {
   const handleCheckDeadLinks = async () => {
     setChecking(true);
     setDeadLinkJobs(null);
+    setSelectedDead(new Set());
     try {
       const results = await trpc.job.checkJobLinks.mutate();
       const dead = results.filter((r) => r.linkStatus !== 'alive');
@@ -133,8 +138,57 @@ function Page() {
       toast('Deactivated');
       setJobs((prevJobs) => prevJobs.filter((job) => job._id !== id));
       setDeadLinkJobs((prev) => prev?.filter((j) => j._id !== id) ?? null);
+      setSelectedDead((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     } catch (error) {
       console.log(error);
+    }
+  };
+
+  const allDeadSelected =
+    !!deadLinkJobs &&
+    deadLinkJobs.length > 0 &&
+    selectedDead.size === deadLinkJobs.length;
+
+  const toggleDeadSelection = (id: string, checked: boolean) => {
+    setSelectedDead((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleAllDead = (checked: boolean) => {
+    setSelectedDead(
+      checked ? new Set((deadLinkJobs ?? []).map((j) => j._id)) : new Set()
+    );
+  };
+
+  const handleBulkDeactivate = async () => {
+    const ids = Array.from(selectedDead);
+    if (ids.length === 0) return;
+    setBulkDeactivating(true);
+    try {
+      await trpc.job.deactivateJobs.mutate({ ids });
+      const removed = new Set(ids);
+      setJobs((prev) => prev.filter((job) => !removed.has(job._id)));
+      setDeadLinkJobs(
+        (prev) => prev?.filter((j) => !removed.has(j._id)) ?? null
+      );
+      setSelectedDead(new Set());
+      toast.success(
+        `Deactivated ${ids.length} ${ids.length === 1 ? 'job' : 'jobs'}`
+      );
+    } catch (error) {
+      console.log(error);
+      toast.error('Could not deactivate the selected jobs. Try again.');
+    } finally {
+      setBulkDeactivating(false);
+      setConfirmBulk(false);
     }
   };
 
@@ -245,12 +299,49 @@ function Page() {
             </div>
           ) : (
             <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-gray-50 px-3 py-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-800">
+                  <Checkbox
+                    checked={
+                      allDeadSelected
+                        ? true
+                        : selectedDead.size > 0
+                          ? 'indeterminate'
+                          : false
+                    }
+                    onCheckedChange={(checked) =>
+                      toggleAllDead(checked === true)
+                    }
+                  />
+                  Select all ({deadLinkJobs.length})
+                </label>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={selectedDead.size === 0 || bulkDeactivating}
+                  onClick={() => setConfirmBulk(true)}
+                >
+                  {bulkDeactivating && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Deactivate selected
+                  {selectedDead.size > 0 ? ` (${selectedDead.size})` : ''}
+                </Button>
+              </div>
               {deadLinkJobs.map((job) => (
                 <div
                   key={job._id}
                   className="flex items-center justify-between gap-4 p-3 rounded-md bg-red-50 border border-red-100"
                 >
                   <div className="flex items-start gap-2 min-w-0">
+                    <Checkbox
+                      className="mt-0.5 shrink-0"
+                      checked={selectedDead.has(job._id)}
+                      onCheckedChange={(checked) =>
+                        toggleDeadSelection(job._id, checked === true)
+                      }
+                      aria-label={`Select ${job.title} at ${job.company}`}
+                    />
                     <XCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-800 truncate">
@@ -402,6 +493,40 @@ function Page() {
               }}
             >
               Yes, Deactivate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk deactivate confirmation */}
+      <AlertDialog
+        open={confirmBulk}
+        onOpenChange={(open) => !bulkDeactivating && setConfirmBulk(open)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Deactivate {selectedDead.size}{' '}
+              {selectedDead.size === 1 ? 'job' : 'jobs'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              The selected jobs will be hidden from the public listing. You can
+              reverse this by updating each job&apos;s status.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeactivating}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              disabled={bulkDeactivating}
+              onClick={(event) => {
+                event.preventDefault();
+                handleBulkDeactivate();
+              }}
+            >
+              {bulkDeactivating ? 'Deactivating…' : 'Yes, deactivate'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

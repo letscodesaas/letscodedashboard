@@ -390,6 +390,27 @@ export const jobRouter = router({
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
       }
     }),
+  deactivateJobs: publicProcedure
+    .input(
+      z.object({
+        ids: z.array(z.string()).min(1).max(500),
+      })
+    )
+    .mutation(async (opts) => {
+      try {
+        const result = await opts.ctx.db.Jobs.updateMany(
+          { _id: { $in: opts.input.ids } },
+          { status: false }
+        );
+        return {
+          status: 200,
+          deactivated: result.modifiedCount,
+        };
+      } catch (error) {
+        console.log(error);
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
+      }
+    }),
   getAllJobs: publicProcedure.query(async (opts) => {
     const data = await opts.ctx.db.Jobs.find({
       status: true,
