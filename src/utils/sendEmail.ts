@@ -1,4 +1,4 @@
-import { ses } from '../config/aws';
+import { hasAwsCredentials, ses } from '../config/aws';
 
 interface SendEmailParams {
   destinationMail: string;
@@ -16,6 +16,10 @@ export const sendEmail = async ({
   subject,
   htmlBody,
 }: SendEmailParams) => {
+  if (!hasAwsCredentials) {
+    throw new Error('AWS credentials are required for SES configuration');
+  }
+
   if (!destinationMail || !subject || !htmlBody) {
     throw new Error('Destination email, subject, and HTML body are required');
   }
