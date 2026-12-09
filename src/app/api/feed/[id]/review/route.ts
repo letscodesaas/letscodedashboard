@@ -12,7 +12,13 @@ export const PATCH = async (
     const { action, reason } = await req.json();
     const { id } = params;
 
-    const validActions = ['approve', 'reject', 'make_unavailable', 'restore', 'delete'];
+    const validActions = [
+      'approve',
+      'reject',
+      'make_unavailable',
+      'restore',
+      'delete',
+    ];
     if (!validActions.includes(action)) {
       return NextResponse.json(
         { success: false, message: 'Invalid action' },

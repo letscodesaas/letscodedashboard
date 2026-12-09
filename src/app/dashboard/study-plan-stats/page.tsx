@@ -5,27 +5,71 @@ import { trpc } from '@/app/_trpc/client';
 import { PeriodSelector } from '@/app/dashboard/component/PeriodSelector';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
 } from 'recharts';
 import {
-  Loader2, BookOpen, Users, CalendarDays, Clock,
-  Flame, Trophy, ChevronLeft, ChevronRight,
-  Search, X, ArrowUpDown, ArrowUp, ArrowDown,
+  Loader2,
+  BookOpen,
+  Users,
+  CalendarDays,
+  Clock,
+  Flame,
+  Trophy,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  X,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 
-const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316'];
+const COLORS = [
+  '#6366f1',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#f97316',
+];
 
 const BUCKET_LABELS: Record<string, string> = {
-  '7':'7–14d','15':'15–21d','22':'22–30d','31':'31–60d','61':'61–90d','90+':'90+d',
+  '7': '7–14d',
+  '15': '15–21d',
+  '22': '22–30d',
+  '31': '31–60d',
+  '61': '61–90d',
+  '90+': '90+d',
 };
 const STREAK_LABELS: Record<string, string> = {
-  '1':'1–3d','4':'4–7d','8':'8–14d','15':'15–30d','30+':'30+d',
+  '1': '1–3d',
+  '4': '4–7d',
+  '8': '8–14d',
+  '15': '15–30d',
+  '30+': '30+d',
 };
 
-const LEVEL_OPTIONS = ['Fresher','1-3 Years','3-5 Years','5+ Years'];
+const LEVEL_OPTIONS = ['Fresher', '1-3 Years', '3-5 Years', '5+ Years'];
 
-type SortField = 'createdAt' | 'totalDays' | 'hoursPerDay' | 'currentStreak' | 'longestStreak';
+type SortField =
+  | 'createdAt'
+  | 'totalDays'
+  | 'hoursPerDay'
+  | 'currentStreak'
+  | 'longestStreak';
 type SortDir = 'asc' | 'desc';
 
 const SORT_FIELDS: { value: SortField; label: string }[] = [
@@ -50,8 +94,13 @@ interface StudyPlan {
 }
 
 interface OverallStats {
-  total: number; uniqueUsers: number; avgDays: number;
-  avgHours: number; avgStreak: number; maxStreak: number; activeStreaks: number;
+  total: number;
+  uniqueUsers: number;
+  avgDays: number;
+  avgHours: number;
+  avgStreak: number;
+  maxStreak: number;
+  activeStreaks: number;
 }
 
 interface StatsData {
@@ -95,7 +144,14 @@ export default function StudyPlanStats() {
   const fetchPlans = useCallback(() => {
     setTableLoading(true);
     trpc.stats.getStudyPlans
-      .query({ page, limit: LIMIT, search: search || undefined, level: level || undefined, sortBy, sortDir })
+      .query({
+        page,
+        limit: LIMIT,
+        search: search || undefined,
+        level: level || undefined,
+        sortBy,
+        sortDir,
+      })
       .then((data) => {
         setPlans(data.plans as StudyPlan[]);
         setTotal(data.total);
@@ -136,10 +192,13 @@ export default function StudyPlanStats() {
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortBy !== field) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;
-    return sortDir === 'asc'
-      ? <ArrowUp className="w-3 h-3 ml-1 text-indigo-500" />
-      : <ArrowDown className="w-3 h-3 ml-1 text-indigo-500" />;
+    if (sortBy !== field)
+      return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;
+    return sortDir === 'asc' ? (
+      <ArrowUp className="w-3 h-3 ml-1 text-indigo-500" />
+    ) : (
+      <ArrowDown className="w-3 h-3 ml-1 text-indigo-500" />
+    );
   };
 
   if (loading) {
@@ -165,14 +224,52 @@ export default function StudyPlanStats() {
       {/* KPI Cards */}
       {overall && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {([
-            { label: 'Total Plans', value: overall.total, sub: null, icon: BookOpen, color: 'indigo' },
-            { label: 'Unique Users', value: overall.uniqueUsers, sub: `${overall.uniqueUsers > 0 ? (overall.total / overall.uniqueUsers).toFixed(1) : 0} plans/user`, icon: Users, color: 'blue' },
-            { label: 'Avg Plan Length', value: `${overall.avgDays}d`, sub: null, icon: CalendarDays, color: 'amber' },
-            { label: 'Avg Hrs/Day', value: `${overall.avgHours}h`, sub: null, icon: Clock, color: 'green' },
-            { label: 'Active Streaks', value: overall.activeStreaks, sub: `avg ${overall.avgStreak}d`, icon: Flame, color: 'orange' },
-            { label: 'Best Streak', value: `${overall.maxStreak}d`, sub: null, icon: Trophy, color: 'purple' },
-          ] as const).map(({ label, value, sub, icon: Icon, color }) => (
+          {(
+            [
+              {
+                label: 'Total Plans',
+                value: overall.total,
+                sub: null,
+                icon: BookOpen,
+                color: 'indigo',
+              },
+              {
+                label: 'Unique Users',
+                value: overall.uniqueUsers,
+                sub: `${overall.uniqueUsers > 0 ? (overall.total / overall.uniqueUsers).toFixed(1) : 0} plans/user`,
+                icon: Users,
+                color: 'blue',
+              },
+              {
+                label: 'Avg Plan Length',
+                value: `${overall.avgDays}d`,
+                sub: null,
+                icon: CalendarDays,
+                color: 'amber',
+              },
+              {
+                label: 'Avg Hrs/Day',
+                value: `${overall.avgHours}h`,
+                sub: null,
+                icon: Clock,
+                color: 'green',
+              },
+              {
+                label: 'Active Streaks',
+                value: overall.activeStreaks,
+                sub: `avg ${overall.avgStreak}d`,
+                icon: Flame,
+                color: 'orange',
+              },
+              {
+                label: 'Best Streak',
+                value: `${overall.maxStreak}d`,
+                sub: null,
+                icon: Trophy,
+                color: 'purple',
+              },
+            ] as const
+          ).map(({ label, value, sub, icon: Icon, color }) => (
             <Card key={label} className={`border-l-4 border-l-${color}-500`}>
               <CardContent className="pt-4">
                 <div className="flex items-center gap-1 mb-1">
@@ -190,15 +287,29 @@ export default function StudyPlanStats() {
       {/* Daily Trend */}
       {statsData && statsData.dailyTrend.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>Plans Created Per Day</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Plans Created Per Day</CardTitle>
+          </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={statsData.dailyTrend.map((d) => ({ date: d._id, plans: d.count }))}>
+              <LineChart
+                data={statsData.dailyTrend.map((d) => ({
+                  date: d._id,
+                  plans: d.count,
+                }))}
+              >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Line type="monotone" dataKey="plans" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} name="Plans" />
+                <Line
+                  type="monotone"
+                  dataKey="plans"
+                  stroke="#6366f1"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  name="Plans"
+                />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -209,29 +320,65 @@ export default function StudyPlanStats() {
       {statsData && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader><CardTitle>Top Target Companies</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Top Target Companies</CardTitle>
+            </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={statsData.topCompanies.map((c) => ({ name: c._id, count: c.count }))} layout="vertical">
+                <BarChart
+                  data={statsData.topCompanies.map((c) => ({
+                    name: c._id,
+                    count: c.count,
+                  }))}
+                  layout="vertical"
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" allowDecimals={false} />
-                  <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 12 }} />
+                  <YAxis
+                    dataKey="name"
+                    type="category"
+                    width={90}
+                    tick={{ fontSize: 12 }}
+                  />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#6366f1" name="Plans" radius={[0, 4, 4, 0]} />
+                  <Bar
+                    dataKey="count"
+                    fill="#6366f1"
+                    name="Plans"
+                    radius={[0, 4, 4, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Top Target Roles</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Top Target Roles</CardTitle>
+            </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={statsData.topRoles.map((r) => ({ name: r._id, count: r.count }))} layout="vertical">
+                <BarChart
+                  data={statsData.topRoles.map((r) => ({
+                    name: r._id,
+                    count: r.count,
+                  }))}
+                  layout="vertical"
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" allowDecimals={false} />
-                  <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 12 }} />
+                  <YAxis
+                    dataKey="name"
+                    type="category"
+                    width={90}
+                    tick={{ fontSize: 12 }}
+                  />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#10b981" name="Plans" radius={[0, 4, 4, 0]} />
+                  <Bar
+                    dataKey="count"
+                    fill="#10b981"
+                    name="Plans"
+                    radius={[0, 4, 4, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -243,16 +390,29 @@ export default function StudyPlanStats() {
       {statsData && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card>
-            <CardHeader><CardTitle>Experience Level</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Experience Level</CardTitle>
+            </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
                   <Pie
-                    data={statsData.expLevels.map((e) => ({ name: e._id || 'Unknown', value: e.count }))}
-                    dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    data={statsData.expLevels.map((e) => ({
+                      name: e._id || 'Unknown',
+                      value: e.count,
+                    }))}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    label={({ name, percent }) =>
+                      `${name} ${(percent * 100).toFixed(0)}%`
+                    }
                   >
-                    {statsData.expLevels.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    {statsData.expLevels.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    ))}
                   </Pie>
                   <Tooltip />
                 </PieChart>
@@ -260,29 +420,53 @@ export default function StudyPlanStats() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Plan Duration</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Plan Duration</CardTitle>
+            </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={statsData.planDuration.map((b) => ({ name: BUCKET_LABELS[String(b._id)] ?? String(b._id), count: b.count }))}>
+                <BarChart
+                  data={statsData.planDuration.map((b) => ({
+                    name: BUCKET_LABELS[String(b._id)] ?? String(b._id),
+                    count: b.count,
+                  }))}
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#f59e0b" name="Plans" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="count"
+                    fill="#f59e0b"
+                    name="Plans"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Best Streak Distribution</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Best Streak Distribution</CardTitle>
+            </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={statsData.streakDist.map((b) => ({ name: STREAK_LABELS[String(b._id)] ?? String(b._id), count: b.count }))}>
+                <BarChart
+                  data={statsData.streakDist.map((b) => ({
+                    name: STREAK_LABELS[String(b._id)] ?? String(b._id),
+                    count: b.count,
+                  }))}
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#f97316" name="Users" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="count"
+                    fill="#f97316"
+                    name="Users"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -296,9 +480,13 @@ export default function StudyPlanStats() {
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-500" />
             All Created Plans
-            <span className="text-sm text-gray-400 font-normal ml-1">({total} total)</span>
+            <span className="text-sm text-gray-400 font-normal ml-1">
+              ({total} total)
+            </span>
           </h2>
-          <span className="text-sm text-gray-400">Page {page} of {totalPages}</span>
+          <span className="text-sm text-gray-400">
+            Page {page} of {totalPages}
+          </span>
         </div>
 
         {/* Filters */}
@@ -315,7 +503,10 @@ export default function StudyPlanStats() {
               className="text-sm outline-none bg-transparent flex-1 min-w-0"
             />
             {searchInput && (
-              <button onClick={clearSearch} className="text-gray-400 hover:text-gray-600">
+              <button
+                onClick={clearSearch}
+                className="text-gray-400 hover:text-gray-600"
+              >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
@@ -335,33 +526,50 @@ export default function StudyPlanStats() {
           >
             <option value="">All Levels</option>
             {LEVEL_OPTIONS.map((l) => (
-              <option key={l} value={l}>{l}</option>
+              <option key={l} value={l}>
+                {l}
+              </option>
             ))}
           </select>
 
           {/* Sort */}
           <select
             value={sortBy}
-            onChange={(e) => { setSortBy(e.target.value as SortField); setPage(1); }}
+            onChange={(e) => {
+              setSortBy(e.target.value as SortField);
+              setPage(1);
+            }}
             className="text-sm border rounded-md px-2 py-1.5 bg-white outline-none cursor-pointer"
           >
             {SORT_FIELDS.map((f) => (
-              <option key={f.value} value={f.value}>Sort: {f.label}</option>
+              <option key={f.value} value={f.value}>
+                Sort: {f.label}
+              </option>
             ))}
           </select>
           <button
-            onClick={() => { setSortDir((d) => (d === 'asc' ? 'desc' : 'asc')); setPage(1); }}
+            onClick={() => {
+              setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+              setPage(1);
+            }}
             className="flex items-center gap-1 px-2.5 py-1.5 text-sm border rounded-md bg-white hover:bg-gray-50"
             title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
           >
-            {sortDir === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+            {sortDir === 'asc' ? (
+              <ArrowUp className="w-4 h-4" />
+            ) : (
+              <ArrowDown className="w-4 h-4" />
+            )}
             {sortDir === 'asc' ? 'Asc' : 'Desc'}
           </button>
 
           {/* Active filters badge */}
           {(search || level) && (
             <button
-              onClick={() => { clearSearch(); setLevel(''); }}
+              onClick={() => {
+                clearSearch();
+                setLevel('');
+              }}
               className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700 ml-auto"
             >
               <X className="w-3.5 h-3.5" /> Clear filters
@@ -378,15 +586,40 @@ export default function StudyPlanStats() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600">#</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">Email</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">Company</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">Role</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">Level</th>
-                  {(['totalDays','hoursPerDay','currentStreak','longestStreak'] as SortField[]).map((f) => {
-                    const labels: Record<string, string> = { totalDays:'Days', hoursPerDay:'Hrs/Day', currentStreak:'Streak', longestStreak:'Best' };
+                  <th className="text-left py-3 px-4 font-semibold text-gray-600">
+                    #
+                  </th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">
+                    Email
+                  </th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">
+                    Company
+                  </th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">
+                    Role
+                  </th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">
+                    Level
+                  </th>
+                  {(
+                    [
+                      'totalDays',
+                      'hoursPerDay',
+                      'currentStreak',
+                      'longestStreak',
+                    ] as SortField[]
+                  ).map((f) => {
+                    const labels: Record<string, string> = {
+                      totalDays: 'Days',
+                      hoursPerDay: 'Hrs/Day',
+                      currentStreak: 'Streak',
+                      longestStreak: 'Best',
+                    };
                     return (
-                      <th key={f} className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap">
+                      <th
+                        key={f}
+                        className="text-left py-3 px-4 font-semibold text-gray-600 whitespace-nowrap"
+                      >
                         <button
                           onClick={() => handleSortBy(f)}
                           className="flex items-center hover:text-indigo-600 transition-colors"
@@ -410,46 +643,86 @@ export default function StudyPlanStats() {
               <tbody>
                 {plans.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-gray-400">
-                      No plans found{search || level ? ' matching the current filters' : ''}.
+                    <td
+                      colSpan={10}
+                      className="py-12 text-center text-gray-400"
+                    >
+                      No plans found
+                      {search || level ? ' matching the current filters' : ''}.
                     </td>
                   </tr>
-                ) : plans.map((plan, idx) => (
-                  <tr key={plan._id} className="border-b hover:bg-gray-50 transition-colors">
-                    <td className="py-3 px-4 text-gray-400">{(page - 1) * LIMIT + idx + 1}</td>
-                    <td className="py-3 px-4 text-gray-700 max-w-[180px] truncate">
-                      {plan.email ?? <span className="text-gray-400 italic">no profile</span>}
-                    </td>
-                    <td className="py-3 px-4 font-medium">{plan.company}</td>
-                    <td className="py-3 px-4 text-gray-600">{plan.targetRole || '—'}</td>
-                    <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                        plan.experienceLevel === 'Fresher' ? 'bg-green-100 text-green-700'
-                        : plan.experienceLevel?.includes('1') ? 'bg-blue-100 text-blue-700'
-                        : 'bg-purple-100 text-purple-700'
-                      }`}>
-                        {plan.experienceLevel || 'Fresher'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-gray-600">{plan.totalDays}d</td>
-                    <td className="py-3 px-4 text-gray-600">{plan.hoursPerDay}h</td>
-                    <td className="py-3 px-4">
-                      {plan.currentStreak > 0
-                        ? <span className="text-orange-500 font-medium">🔥 {plan.currentStreak}</span>
-                        : <span className="text-gray-400">—</span>}
-                    </td>
-                    <td className="py-3 px-4">
-                      {plan.longestStreak > 0
-                        ? <span className="text-purple-600 font-medium">🏆 {plan.longestStreak}</span>
-                        : <span className="text-gray-400">—</span>}
-                    </td>
-                    <td className="py-3 px-4 text-gray-500 whitespace-nowrap">
-                      {plan.createdAt
-                        ? new Date(plan.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
+                ) : (
+                  plans.map((plan, idx) => (
+                    <tr
+                      key={plan._id}
+                      className="border-b hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="py-3 px-4 text-gray-400">
+                        {(page - 1) * LIMIT + idx + 1}
+                      </td>
+                      <td className="py-3 px-4 text-gray-700 max-w-[180px] truncate">
+                        {plan.email ?? (
+                          <span className="text-gray-400 italic">
+                            no profile
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-medium">{plan.company}</td>
+                      <td className="py-3 px-4 text-gray-600">
+                        {plan.targetRole || '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-medium ${
+                            plan.experienceLevel === 'Fresher'
+                              ? 'bg-green-100 text-green-700'
+                              : plan.experienceLevel?.includes('1')
+                                ? 'bg-blue-100 text-blue-700'
+                                : 'bg-purple-100 text-purple-700'
+                          }`}
+                        >
+                          {plan.experienceLevel || 'Fresher'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-gray-600">
+                        {plan.totalDays}d
+                      </td>
+                      <td className="py-3 px-4 text-gray-600">
+                        {plan.hoursPerDay}h
+                      </td>
+                      <td className="py-3 px-4">
+                        {plan.currentStreak > 0 ? (
+                          <span className="text-orange-500 font-medium">
+                            🔥 {plan.currentStreak}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        {plan.longestStreak > 0 ? (
+                          <span className="text-purple-600 font-medium">
+                            🏆 {plan.longestStreak}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-gray-500 whitespace-nowrap">
+                        {plan.createdAt
+                          ? new Date(plan.createdAt).toLocaleDateString(
+                              'en-IN',
+                              {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              }
+                            )
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -464,7 +737,9 @@ export default function StudyPlanStats() {
             >
               <ChevronLeft className="w-4 h-4" /> Prev
             </button>
-            <span className="text-sm text-gray-500">{page} / {totalPages}</span>
+            <span className="text-sm text-gray-500">
+              {page} / {totalPages}
+            </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || tableLoading}

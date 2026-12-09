@@ -201,7 +201,9 @@ function JobList({ user }: { user: UserPipeline }) {
   ];
 
   const sorted = [
-    ...statusKeys.flatMap((st) => byStatus[st].map((job) => ({ ...job, status: st }))),
+    ...statusKeys.flatMap((st) =>
+      byStatus[st].map((job) => ({ ...job, status: st }))
+    ),
   ];
 
   return (
@@ -230,10 +232,14 @@ function JobList({ user }: { user: UserPipeline }) {
               className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${s.border} shrink-0`}
             >
               <span className={`w-2 h-2 rounded-full ${s.dot}`} />
-              <span className={`text-xs font-bold uppercase tracking-wide ${s.text}`}>
+              <span
+                className={`text-xs font-bold uppercase tracking-wide ${s.text}`}
+              >
                 {status}
               </span>
-              <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${s.countBg}`}>
+              <span
+                className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${s.countBg}`}
+              >
                 {byStatus[status].length}
               </span>
             </div>
@@ -256,7 +262,10 @@ function JobList({ user }: { user: UserPipeline }) {
           </thead>
           <tbody>
             {sorted.map((job, i) => (
-              <tr key={i} className="border-b last:border-0 hover:bg-gray-50 transition-colors">
+              <tr
+                key={i}
+                className="border-b last:border-0 hover:bg-gray-50 transition-colors"
+              >
                 <td className="px-4 py-2.5 text-gray-400 text-xs">{i + 1}</td>
                 <td className="px-4 py-2.5 font-semibold text-gray-800 max-w-[160px] truncate">
                   {job.company || '—'}

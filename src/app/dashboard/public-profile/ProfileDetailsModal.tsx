@@ -35,7 +35,11 @@ export default function ProfileDetailsModal({
               />
             ) : (
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-3xl border-2 border-gray-200">
-                {(user.firstname?.[0] || user.username?.[0] || '?').toUpperCase()}
+                {(
+                  user.firstname?.[0] ||
+                  user.username?.[0] ||
+                  '?'
+                ).toUpperCase()}
               </div>
             )}
           </div>

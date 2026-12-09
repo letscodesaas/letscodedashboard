@@ -139,9 +139,7 @@ export default function AIToolsStats() {
         if (data.overall.total > 0) {
           setStudyPlan(data);
         } else {
-          return trpc.stats.getStudyPlanRaw
-            .query({ days })
-            .then(setStudyPlan);
+          return trpc.stats.getStudyPlanRaw.query({ days }).then(setStudyPlan);
         }
       })
       .catch(() =>
@@ -291,7 +289,12 @@ export default function AIToolsStats() {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={toolChartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
+                <XAxis
+                  dataKey="name"
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                />
                 <YAxis />
                 <Tooltip />
                 <Legend />
@@ -310,7 +313,12 @@ export default function AIToolsStats() {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={successRateData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
+                <XAxis
+                  dataKey="name"
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                />
                 <YAxis domain={[0, 100]} />
                 <Tooltip formatter={(value) => `${value}%`} />
                 <Bar dataKey="rate" fill="#ef4444" name="Success Rate %" />
@@ -333,8 +341,20 @@ export default function AIToolsStats() {
               <YAxis />
               <Tooltip />
               <Legend />
-              <Line type="monotone" dataKey="usage" stroke="#3b82f6" name="Total Usage" strokeWidth={2} />
-              <Line type="monotone" dataKey="success" stroke="#10b981" name="Successful" strokeWidth={2} />
+              <Line
+                type="monotone"
+                dataKey="usage"
+                stroke="#3b82f6"
+                name="Total Usage"
+                strokeWidth={2}
+              />
+              <Line
+                type="monotone"
+                dataKey="success"
+                stroke="#10b981"
+                name="Successful"
+                strokeWidth={2}
+              />
             </LineChart>
           </ResponsiveContainer>
         </CardContent>
@@ -360,7 +380,10 @@ export default function AIToolsStats() {
                   dataKey="count"
                 >
                   {actionData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={COLORS[index % COLORS.length]}
+                    />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -376,10 +399,17 @@ export default function AIToolsStats() {
           <CardContent>
             <div className="space-y-4">
               {stats.toolUsageByType.map((tool) => (
-                <div key={tool._id} className="flex items-center justify-between border-b pb-3">
+                <div
+                  key={tool._id}
+                  className="flex items-center justify-between border-b pb-3"
+                >
                   <div>
-                    <p className="font-medium">{TOOL_NAMES[tool._id] || tool._id}</p>
-                    <p className="text-sm text-gray-500">{tool.count} total uses</p>
+                    <p className="font-medium">
+                      {TOOL_NAMES[tool._id] || tool._id}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      {tool.count} total uses
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-lg">
@@ -407,9 +437,13 @@ export default function AIToolsStats() {
               <thead>
                 <tr className="border-b">
                   <th className="text-left py-2 px-4 font-semibold">Action</th>
-                  <th className="text-left py-2 px-4 font-semibold">Total Count</th>
+                  <th className="text-left py-2 px-4 font-semibold">
+                    Total Count
+                  </th>
                   <th className="text-left py-2 px-4 font-semibold">Success</th>
-                  <th className="text-left py-2 px-4 font-semibold">Success Rate</th>
+                  <th className="text-left py-2 px-4 font-semibold">
+                    Success Rate
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -459,7 +493,9 @@ export default function AIToolsStats() {
                     <span className="text-xs text-gray-500">Total Plans</span>
                   </div>
                   <div className="text-2xl font-bold">{sp.total}</div>
-                  <p className="text-xs text-gray-400">{sp.failureCount} failed</p>
+                  <p className="text-xs text-gray-400">
+                    {sp.failureCount} failed
+                  </p>
                 </CardContent>
               </Card>
 
@@ -469,8 +505,12 @@ export default function AIToolsStats() {
                     <CheckCircle2 className="w-4 h-4 text-green-500" />
                     <span className="text-xs text-gray-500">Success Rate</span>
                   </div>
-                  <div className="text-2xl font-bold text-green-600">{sp.successRate}%</div>
-                  <p className="text-xs text-gray-400">{sp.successCount} successful</p>
+                  <div className="text-2xl font-bold text-green-600">
+                    {sp.successRate}%
+                  </div>
+                  <p className="text-xs text-gray-400">
+                    {sp.successCount} successful
+                  </p>
                 </CardContent>
               </Card>
 
@@ -496,7 +536,9 @@ export default function AIToolsStats() {
                     <Clock className="w-4 h-4 text-amber-500" />
                     <span className="text-xs text-gray-500">Avg Response</span>
                   </div>
-                  <div className="text-2xl font-bold">{sp.avgResponseTime}ms</div>
+                  <div className="text-2xl font-bold">
+                    {sp.avgResponseTime}ms
+                  </div>
                   <p className="text-xs text-gray-400">Gemini latency</p>
                 </CardContent>
               </Card>
@@ -507,11 +549,15 @@ export default function AIToolsStats() {
               {/* Daily Trend */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Daily Plan Generation</CardTitle>
+                  <CardTitle className="text-base">
+                    Daily Plan Generation
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {spTrend.length === 0 ? (
-                    <p className="text-center text-gray-400 py-8 text-sm">No trend data</p>
+                    <p className="text-center text-gray-400 py-8 text-sm">
+                      No trend data
+                    </p>
                   ) : (
                     <ResponsiveContainer width="100%" height={220}>
                       <LineChart data={spTrend}>
@@ -520,8 +566,20 @@ export default function AIToolsStats() {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Line type="monotone" dataKey="total" stroke="#6366f1" name="Total" strokeWidth={2} />
-                        <Line type="monotone" dataKey="success" stroke="#10b981" name="Success" strokeWidth={2} />
+                        <Line
+                          type="monotone"
+                          dataKey="total"
+                          stroke="#6366f1"
+                          name="Total"
+                          strokeWidth={2}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="success"
+                          stroke="#10b981"
+                          name="Success"
+                          strokeWidth={2}
+                        />
                       </LineChart>
                     </ResponsiveContainer>
                   )}
@@ -531,11 +589,15 @@ export default function AIToolsStats() {
               {/* Experience Level Pie */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Experience Level Distribution</CardTitle>
+                  <CardTitle className="text-base">
+                    Experience Level Distribution
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {spLevels.length === 0 ? (
-                    <p className="text-center text-gray-400 py-8 text-sm">No data</p>
+                    <p className="text-center text-gray-400 py-8 text-sm">
+                      No data
+                    </p>
                   ) : (
                     <ResponsiveContainer width="100%" height={220}>
                       <PieChart>
@@ -551,7 +613,10 @@ export default function AIToolsStats() {
                           }
                         >
                           {spLevels.map((_, i) => (
-                            <Cell key={i} fill={STUDY_COLORS[i % STUDY_COLORS.length]} />
+                            <Cell
+                              key={i}
+                              fill={STUDY_COLORS[i % STUDY_COLORS.length]}
+                            />
                           ))}
                         </Pie>
                         <Tooltip formatter={(v) => [v, 'Plans']} />
@@ -566,19 +631,33 @@ export default function AIToolsStats() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Top Target Companies</CardTitle>
+                  <CardTitle className="text-base">
+                    Top Target Companies
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {spCompanies.length === 0 ? (
-                    <p className="text-center text-gray-400 py-4 text-sm">No data</p>
+                    <p className="text-center text-gray-400 py-4 text-sm">
+                      No data
+                    </p>
                   ) : (
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={spCompanies} layout="vertical">
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis type="number" />
-                        <YAxis dataKey="_id" type="category" width={100} tick={{ fontSize: 11 }} />
+                        <YAxis
+                          dataKey="_id"
+                          type="category"
+                          width={100}
+                          tick={{ fontSize: 11 }}
+                        />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#6366f1" name="Plans" radius={[0, 4, 4, 0]} />
+                        <Bar
+                          dataKey="count"
+                          fill="#6366f1"
+                          name="Plans"
+                          radius={[0, 4, 4, 0]}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
@@ -591,15 +670,27 @@ export default function AIToolsStats() {
                 </CardHeader>
                 <CardContent>
                   {spRoles.length === 0 ? (
-                    <p className="text-center text-gray-400 py-4 text-sm">No data</p>
+                    <p className="text-center text-gray-400 py-4 text-sm">
+                      No data
+                    </p>
                   ) : (
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={spRoles} layout="vertical">
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis type="number" />
-                        <YAxis dataKey="_id" type="category" width={120} tick={{ fontSize: 11 }} />
+                        <YAxis
+                          dataKey="_id"
+                          type="category"
+                          width={120}
+                          tick={{ fontSize: 11 }}
+                        />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#10b981" name="Plans" radius={[0, 4, 4, 0]} />
+                        <Bar
+                          dataKey="count"
+                          fill="#10b981"
+                          name="Plans"
+                          radius={[0, 4, 4, 0]}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   )}

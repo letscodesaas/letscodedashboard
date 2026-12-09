@@ -23,7 +23,10 @@ export const PATCH = async (
       const pinnedCount = await FeedPost.countDocuments({ isPinned: true });
       if (pinnedCount >= 3) {
         return NextResponse.json(
-          { success: false, message: 'Maximum 3 posts can be pinned at once. Unpin one first.' },
+          {
+            success: false,
+            message: 'Maximum 3 posts can be pinned at once. Unpin one first.',
+          },
           { status: 400 }
         );
       }

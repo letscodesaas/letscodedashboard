@@ -510,7 +510,9 @@ export const jobRouter = router({
 
       // Extract with Gemini
       const client = new GoogleGenerativeAI(apiKey);
-      const model = client.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
+      const model = client.getGenerativeModel({
+        model: 'gemini-2.5-flash-lite',
+      });
       const prompt = `Extract job info from this webpage content. Return ONLY a valid JSON object with exactly these keys:
 {
   "title": "job role/title only",
@@ -533,7 +535,8 @@ ${pageText}`;
           if (fenceStart !== -1) {
             const contentStart = raw.indexOf('\n', fenceStart) + 1;
             const fenceEnd = raw.indexOf('```', contentStart);
-            if (fenceEnd !== -1) return raw.slice(contentStart, fenceEnd).trim();
+            if (fenceEnd !== -1)
+              return raw.slice(contentStart, fenceEnd).trim();
           }
           const objStart = raw.indexOf('{');
           const objEnd = raw.lastIndexOf('}');

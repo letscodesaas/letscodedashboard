@@ -77,7 +77,9 @@ export default function CreateJob() {
     }
     setFetchingUrl(true);
     try {
-      const result = await trpc.job.extractFromUrl.mutate({ url: jobUrl.trim() });
+      const result = await trpc.job.extractFromUrl.mutate({
+        url: jobUrl.trim(),
+      });
       if (result.success && result.data) {
         setJobData((prev) => ({
           ...prev,
@@ -200,7 +202,8 @@ export default function CreateJob() {
               {/* From URL */}
               <div>
                 <p className="text-sm text-blue-700 mb-2">
-                  Paste a job posting URL and we&apos;ll extract all details including the description:
+                  Paste a job posting URL and we&apos;ll extract all details
+                  including the description:
                 </p>
                 <div className="flex gap-2">
                   <Input
@@ -218,7 +221,8 @@ export default function CreateJob() {
                   </Button>
                 </div>
                 <p className="text-xs text-blue-500 mt-1">
-                  Note: LinkedIn and some sites block automated fetches. Use paste text below for those.
+                  Note: LinkedIn and some sites block automated fetches. Use
+                  paste text below for those.
                 </p>
               </div>
 

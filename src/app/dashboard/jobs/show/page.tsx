@@ -173,12 +173,20 @@ function Page() {
         </div>
         <div className="bg-white rounded-lg border p-4 shadow-sm">
           <p className="text-xs text-gray-500">Filtered Results</p>
-          <p className="text-3xl font-bold text-blue-600">{filteredJobs.length}</p>
+          <p className="text-3xl font-bold text-blue-600">
+            {filteredJobs.length}
+          </p>
         </div>
         <div className="bg-white rounded-lg border p-4 shadow-sm">
           <p className="text-xs text-gray-500">Posted Today</p>
           <p className="text-3xl font-bold text-green-600">
-            {jobs.filter((j) => new Date(j.createdAt).getTime() >= new Date().setHours(0, 0, 0, 0)).length}
+            {
+              jobs.filter(
+                (j) =>
+                  new Date(j.createdAt).getTime() >=
+                  new Date().setHours(0, 0, 0, 0)
+              ).length
+            }
           </p>
         </div>
         <div className="bg-white rounded-lg border p-4 shadow-sm">
