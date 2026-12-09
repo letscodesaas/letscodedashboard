@@ -11,7 +11,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      NODE_ENV: production
+      # NODE_ENV is not set here: with NODE_ENV=production, `npm install`
+      # skips devDependencies, so the `prepare` script cannot find husky
+      # (exit 127) and the build has no TypeScript or Tailwind.
+      # `next build` sets production mode itself.
       DB: ${{ secrets.DB }}
       NEXT_PUBLIC_CLOUDINARY_API_KEY: ${{ secrets.NEXT_PUBLIC_CLOUDINARY_API_KEY }}
       CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
