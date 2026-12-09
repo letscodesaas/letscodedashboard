@@ -2,6 +2,18 @@
 'use client';
 import React from 'react';
 import StatCard from '@/components/ui/stat';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  FaDiscord,
+  FaInstagram,
+  FaLinkedinIn,
+  FaTelegramPlane,
+  FaWhatsapp,
+  FaYoutube,
+} from 'react-icons/fa';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Pencil,
@@ -16,6 +28,8 @@ import {
   Mail,
   Book,
   Package,
+  RefreshCw,
+  Share2,
 } from 'lucide-react';
 
 const SOCIAL_PLATFORMS = [
@@ -23,7 +37,7 @@ const SOCIAL_PLATFORMS = [
     key: 'telegram',
     label: 'Telegram',
     url: 'https://t.me/offcampusjobsupdatess',
-    emoji: '✈️',
+    icon: FaTelegramPlane,
     color: 'bg-sky-500',
     live: true,
     defaultLabel: 'members',
@@ -32,7 +46,7 @@ const SOCIAL_PLATFORMS = [
     key: 'discord',
     label: 'Discord',
     url: 'https://discord.gg/XRBheB9QF9',
-    emoji: '🎮',
+    icon: FaDiscord,
     color: 'bg-indigo-500',
     live: true,
     defaultLabel: 'members',
@@ -41,7 +55,7 @@ const SOCIAL_PLATFORMS = [
     key: 'youtube',
     label: 'YouTube',
     url: 'https://www.youtube.com/@letscodewithavinash',
-    emoji: '▶️',
+    icon: FaYoutube,
     color: 'bg-red-500',
     live: false,
     defaultLabel: 'subscribers',
@@ -50,7 +64,7 @@ const SOCIAL_PLATFORMS = [
     key: 'linkedin',
     label: 'LinkedIn',
     url: 'https://www.linkedin.com/company/lets-code-forever/',
-    emoji: '💼',
+    icon: FaLinkedinIn,
     color: 'bg-blue-700',
     live: false,
     defaultLabel: 'followers',
@@ -59,7 +73,7 @@ const SOCIAL_PLATFORMS = [
     key: 'instagram',
     label: 'Instagram',
     url: 'https://www.instagram.com/lets__code/',
-    emoji: '📸',
+    icon: FaInstagram,
     color: 'bg-pink-500',
     live: false,
     defaultLabel: 'followers',
@@ -68,7 +82,7 @@ const SOCIAL_PLATFORMS = [
     key: 'whatsapp',
     label: 'WhatsApp',
     url: 'https://whatsapp.com/channel/0029Va9IblC7dmecjzkkn811',
-    emoji: '💬',
+    icon: FaWhatsapp,
     color: 'bg-green-500',
     live: false,
     defaultLabel: 'members',
@@ -90,6 +104,7 @@ function SocialCard({
   const [inputCount, setInputCount] = React.useState('');
   const [inputLabel, setInputLabel] = React.useState('');
   const [saving, setSaving] = React.useState(false);
+  const Icon = platform.icon;
 
   const liveStats = entry?.stats;
   const manualStats = entry?.manual;
@@ -109,10 +124,11 @@ function SocialCard({
     setEditing(true);
   };
 
-  const save = async () => {
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
     setSaving(true);
     try {
-      await fetch('/api/dashboard/social-stats', {
+      const res = await fetch('/api/dashboard/social-stats', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -121,86 +137,99 @@ function SocialCard({
           label: inputLabel,
         }),
       });
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
       setEditing(false);
+      toast.success(`${platform.label} count updated`);
       onSaved();
+    } catch {
+      toast.error(`Could not save the ${platform.label} count. Try again.`);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className="shadow-sm">
       <CardContent className="flex items-center gap-4 p-4">
-        <a href={platform.url} target="_blank" rel="noopener noreferrer">
-          <div
-            className={`${platform.color} flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg transition-opacity hover:opacity-80`}
-          >
-            {platform.emoji}
-          </div>
+        <a
+          href={platform.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${platform.label}`}
+          className={`${platform.color} flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-opacity hover:opacity-80`}
+        >
+          <Icon className="h-5 w-5" />
         </a>
 
         <div className="min-w-0 flex-1">
-          <a
-            href={platform.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-foreground hover:underline"
-          >
+          <p className="text-sm font-medium text-foreground">
             {platform.label}
-          </a>
+          </p>
 
           {loading ? (
-            <div className="mt-1 h-4 w-28 animate-pulse rounded bg-muted" />
+            <div className="mt-1 h-5 w-28 animate-pulse rounded bg-muted" />
           ) : editing ? (
-            <div className="mt-1 flex items-center gap-1">
+            <form onSubmit={save} className="mt-1 flex items-center gap-1">
               <input
                 type="number"
+                min={0}
                 value={inputCount}
                 onChange={(e) => setInputCount(e.target.value)}
                 placeholder="Count"
-                className="w-24 rounded border border-input bg-background px-2 py-0.5 text-sm"
+                aria-label={`${platform.label} count`}
+                className="w-24 rounded-md border border-input bg-background px-2 py-1 text-sm"
                 autoFocus
               />
               <input
                 type="text"
                 value={inputLabel}
                 onChange={(e) => setInputLabel(e.target.value)}
-                placeholder="label"
-                className="w-24 rounded border border-input bg-background px-2 py-0.5 text-sm"
+                placeholder="Label"
+                aria-label={`${platform.label} label`}
+                className="w-24 rounded-md border border-input bg-background px-2 py-1 text-sm"
               />
               <button
-                onClick={save}
-                disabled={saving}
-                className="text-green-600 hover:text-green-700 disabled:opacity-50 dark:text-green-400"
+                type="submit"
+                disabled={saving || inputCount === ''}
+                aria-label="Save"
+                className="rounded p-1 text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-50 dark:text-emerald-400"
               >
                 <Check className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setEditing(false)}
-                className="text-muted-foreground hover:text-foreground"
+                aria-label="Cancel"
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
+            </form>
           ) : displayCount != null ? (
             <p className="truncate text-sm text-muted-foreground">
-              {Number(displayCount).toLocaleString()} {displayLabel}
+              <span className="text-base font-semibold tabular-nums text-foreground">
+                {Number(displayCount).toLocaleString()}
+              </span>{' '}
+              {displayLabel}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">No stats yet</p>
+            <p className="text-sm text-muted-foreground">
+              {platform.live ? 'Not available' : 'Not set yet'}
+            </p>
           )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           {platform.live && liveStats ? (
-            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:bg-green-500/10 dark:text-green-400">
+            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               Live
             </span>
-          ) : !platform.live && !editing ? (
+          ) : !platform.live && !editing && !loading ? (
             <button
               onClick={startEdit}
-              className="text-muted-foreground transition-colors hover:text-foreground"
-              title="Edit stats"
+              className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              aria-label={`Edit ${platform.label} count`}
+              title="Edit count"
             >
               <Pencil className="h-4 w-4" />
             </button>
@@ -211,14 +240,38 @@ function SocialCard({
   );
 }
 
+function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: React.ElementType;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <Icon className="h-4 w-4" /> {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const fmt = (value: unknown) => Number(value ?? 0).toLocaleString();
+
 function DashboardPage() {
+  const auth = useAuth();
   const [stats, setStats] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [social, setSocial] = React.useState<any>(null);
   const [socialLoading, setSocialLoading] = React.useState(true);
 
-  const fetchStats = () => {
+  const fetchStats = React.useCallback(() => {
+    setLoading(true);
+    setError(null);
     fetch('/api/dashboard/stats')
       .then((res) => res.json())
       .then((data) => {
@@ -227,9 +280,9 @@ function DashboardPage() {
       })
       .catch((err) => setError(`Network error: ${err.message}`))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  const fetchSocial = () => {
+  const fetchSocial = React.useCallback(() => {
     setSocialLoading(true);
     fetch('/api/dashboard/social-stats')
       .then((res) => res.json())
@@ -238,40 +291,216 @@ function DashboardPage() {
       })
       .catch(() => {})
       .finally(() => setSocialLoading(false));
-  };
+  }, []);
 
   React.useEffect(() => {
     fetchStats();
     fetchSocial();
-  }, []);
+  }, [fetchStats, fetchSocial]);
 
   const u = stats?.users;
   const ie = stats?.interviewExperiences;
   const j = stats?.jobs;
   const nl = stats?.newsletter;
   const c = stats?.content;
+  const fb = stats?.feedback;
+  const name = auth?.email?.split('@')[0];
 
   return (
     <div className="space-y-8">
-      <div className="relative overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Analytics Dashboard
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          A snapshot of users, content, and community activity across the
-          platform.
-        </p>
-      </div>
+      <PageHeader
+        title={name ? `Welcome back, ${name}` : 'Welcome back'}
+        description="Users, content, and community numbers across the platform."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => {
+              fetchStats();
+              fetchSocial();
+            }}
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+            />
+            Refresh
+          </Button>
+        }
+      />
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <span>Could not load the platform numbers. {error}</span>
+          <Button variant="outline" size="sm" onClick={fetchStats}>
+            Try again
+          </Button>
         </div>
       )}
 
-      {/* Social Media */}
-      <section>
-        <h3 className="mb-4 text-xl font-semibold">Social Media</h3>
+      <Section title="Users" icon={Users}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Total users"
+            value={fmt(u?.total)}
+            loading={loading}
+            icon={Users}
+            accent="aqua"
+          />
+          <StatCard
+            title="Public profiles"
+            value={fmt(u?.publicProfiles)}
+            loading={loading}
+            icon={UserCheck}
+            accent="green"
+            href="/dashboard/public-profile"
+          />
+          <StatCard
+            title="Complete profiles"
+            value={fmt(u?.completeProfiles)}
+            loading={loading}
+            icon={Check}
+            accent="purple"
+          />
+          <StatCard
+            title="Profile views"
+            value={fmt(u?.totalProfileViews)}
+            loading={loading}
+            icon={TrendingUp}
+            accent="amber"
+          />
+        </div>
+        {!loading && u?.byRole?.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {u.byRole.map((r: any) => (
+              <span
+                key={r.role}
+                className="rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground"
+              >
+                <span className="capitalize">{r.role || 'Unknown'}</span>{' '}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {fmt(r.count)}
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section title="Interview experiences" icon={MessageSquare}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Pending approval"
+            value={fmt(ie?.pending)}
+            loading={loading}
+            sub={ie?.pending > 0 ? 'to review' : undefined}
+            icon={CalendarDays}
+            accent="amber"
+            href="/dashboard/interview-experience"
+          />
+          <StatCard
+            title="Total submissions"
+            value={fmt(ie?.total)}
+            loading={loading}
+            icon={MessageSquare}
+            accent="aqua"
+            href="/dashboard/interview-experience"
+          />
+          <StatCard
+            title="Approved"
+            value={fmt(ie?.approved)}
+            loading={loading}
+            icon={Check}
+            accent="green"
+          />
+          <StatCard
+            title="Offer rate"
+            value={`${ie?.offerRate ?? 0}%`}
+            loading={loading}
+            sub="selected"
+            icon={TrendingUp}
+            accent="purple"
+          />
+        </div>
+      </Section>
+
+      <Section title="Jobs" icon={Briefcase}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Total jobs"
+            value={fmt(j?.total)}
+            loading={loading}
+            icon={Briefcase}
+            accent="aqua"
+            href="/dashboard/jobs/show"
+          />
+          <StatCard
+            title="Active jobs"
+            value={fmt(j?.active)}
+            loading={loading}
+            icon={Check}
+            accent="green"
+          />
+          <StatCard
+            title="Inactive jobs"
+            value={fmt(j?.inactive)}
+            loading={loading}
+            icon={X}
+            accent="rose"
+          />
+        </div>
+      </Section>
+
+      <Section title="Newsletter and content" icon={Mail}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Subscribers"
+            value={fmt(nl?.subscribers)}
+            loading={loading}
+            icon={Users}
+            accent="aqua"
+            href="/dashboard/subscribers"
+          />
+          <StatCard
+            title="Newsletters sent"
+            value={fmt(nl?.published)}
+            loading={loading}
+            icon={Mail}
+            accent="purple"
+            href="/dashboard/managenewsletters"
+          />
+          <StatCard
+            title="Questions"
+            value={fmt(c?.questions)}
+            loading={loading}
+            icon={Book}
+            accent="amber"
+            href="/dashboard/questions"
+          />
+          <StatCard
+            title="New feedback"
+            value={fmt(fb?.new)}
+            loading={loading}
+            sub={fb?.total ? `of ${fmt(fb.total)}` : undefined}
+            icon={MessageSquare}
+            accent="rose"
+            href="/dashboard/feedback"
+          />
+          <StatCard
+            title="Products"
+            value={fmt(c?.products)}
+            loading={loading}
+            icon={Package}
+            accent="green"
+            href="/dashboard/product/show"
+          />
+        </div>
+      </Section>
+
+      <Section title="Social media" icon={Share2}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SOCIAL_PLATFORMS.map((platform) => (
             <SocialCard
@@ -283,165 +512,7 @@ function DashboardPage() {
             />
           ))}
         </div>
-      </section>
-
-      {/* Users */}
-      <section>
-        <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-          <Users className="h-5 w-5" /> Users
-        </h3>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Total Users"
-            value={u?.total ?? 0}
-            loading={loading}
-            icon={Users}
-            accent="blue"
-          />
-          <StatCard
-            title="Public Profiles"
-            value={u?.publicProfiles ?? 0}
-            loading={loading}
-            icon={UserCheck}
-            accent="green"
-          />
-          <StatCard
-            title="Complete Profiles"
-            value={u?.completeProfiles ?? 0}
-            loading={loading}
-            icon={Check}
-            accent="purple"
-          />
-          <StatCard
-            title="Total Profile Views"
-            value={u?.totalProfileViews?.toLocaleString() ?? 0}
-            loading={loading}
-            icon={TrendingUp}
-            accent="amber"
-          />
-        </div>
-        {!loading && u?.byRole?.length > 0 && (
-          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {u.byRole.map((r: any) => (
-              <Card key={r.role}>
-                <CardContent className="flex flex-col p-4">
-                  <span className="text-xs capitalize text-muted-foreground">
-                    {r.role || 'Unknown'}
-                  </span>
-                  <span className="text-xl font-bold text-foreground">
-                    {r.count}
-                  </span>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Interview Experiences */}
-      <section>
-        <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-          <MessageSquare className="h-5 w-5" /> Interview Experiences
-        </h3>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Total Submissions"
-            value={ie?.total ?? 0}
-            loading={loading}
-            icon={MessageSquare}
-            accent="blue"
-          />
-          <StatCard
-            title="Pending Approval"
-            value={ie?.pending ?? 0}
-            loading={loading}
-            icon={CalendarDays}
-            accent="amber"
-          />
-          <StatCard
-            title="Approved"
-            value={ie?.approved ?? 0}
-            loading={loading}
-            icon={Check}
-            accent="green"
-          />
-          <StatCard
-            title="Offer Rate"
-            value={`${ie?.offerRate ?? 0}%`}
-            loading={loading}
-            sub="selected"
-            icon={TrendingUp}
-            accent="purple"
-          />
-        </div>
-      </section>
-
-      {/* Jobs */}
-      <section>
-        <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-          <Briefcase className="h-5 w-5" /> Jobs
-        </h3>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Total Jobs"
-            value={j?.total ?? 0}
-            loading={loading}
-            icon={Briefcase}
-            accent="blue"
-          />
-          <StatCard
-            title="Active Jobs"
-            value={j?.active ?? 0}
-            loading={loading}
-            icon={Check}
-            accent="green"
-          />
-          <StatCard
-            title="Inactive Jobs"
-            value={j?.inactive ?? 0}
-            loading={loading}
-            icon={X}
-            accent="rose"
-          />
-        </div>
-      </section>
-
-      {/* Newsletter & Content */}
-      <section>
-        <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-          <Mail className="h-5 w-5" /> Newsletter & Content
-        </h3>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Subscribers"
-            value={nl?.subscribers ?? 0}
-            loading={loading}
-            icon={Users}
-            accent="blue"
-          />
-          <StatCard
-            title="Newsletters Sent"
-            value={nl?.published ?? 0}
-            loading={loading}
-            icon={Mail}
-            accent="purple"
-          />
-          <StatCard
-            title="Questions"
-            value={c?.questions ?? 0}
-            loading={loading}
-            icon={Book}
-            accent="amber"
-          />
-          <StatCard
-            title="Products"
-            value={c?.products ?? 0}
-            loading={loading}
-            icon={Package}
-            accent="green"
-          />
-        </div>
-      </section>
+      </Section>
     </div>
   );
 }

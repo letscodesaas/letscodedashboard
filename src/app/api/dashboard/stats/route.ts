@@ -8,6 +8,7 @@ import { Subscriber } from '@/models/Subscribers.Model';
 import { PublishNewsLetter } from '@/models/PublishNewsLetter.Model';
 import { Questions } from '@/models/Question.Model';
 import { Product } from '@/models/Product.Model';
+import { Feedback } from '@/models/Feedback.Model';
 
 DB();
 
@@ -40,6 +41,10 @@ export const GET = async () => {
       // Content
       totalQuestions,
       totalProducts,
+
+      // Feedback
+      totalFeedback,
+      newFeedback,
     ] = await Promise.all([
       // Users
       UserProfile.countDocuments(),
@@ -74,6 +79,10 @@ export const GET = async () => {
       // Content
       Questions.countDocuments(),
       Product.countDocuments(),
+
+      // Feedback
+      Feedback.countDocuments(),
+      Feedback.countDocuments({ status: 'new' }),
     ]);
 
     const totalProfileViews = profileViewsAgg[0]?.total ?? 0;
@@ -116,6 +125,10 @@ export const GET = async () => {
         content: {
           questions: totalQuestions,
           products: totalProducts,
+        },
+        feedback: {
+          total: totalFeedback,
+          new: newFeedback,
         },
       },
     });
