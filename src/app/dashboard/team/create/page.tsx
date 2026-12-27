@@ -24,10 +24,12 @@ import { trpc } from '@/app/_trpc/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
+  feedbackPolicy,
   interviewExperiencePolicy,
   jobsPolicy,
   newslettersPolicy,
   productsPolicy,
+  sponsorApprovalsPolicy,
   teamsPolicy,
 } from '@/utils/policy';
 
@@ -38,6 +40,8 @@ interface PolicyLevels {
   products: PolicyLevel;
   newsletters: PolicyLevel;
   interviewExperience: PolicyLevel;
+  feedback: PolicyLevel;
+  sponsorApprovals: PolicyLevel;
 }
 
 const STANDARD_OPTIONS = (label: string): [PolicyLevel, string][] => [
@@ -50,7 +54,7 @@ const STANDARD_OPTIONS = (label: string): [PolicyLevel, string][] => [
 // manage/create teams (see accessControl.ts), so it's always level '0'.
 // Order still matters for the remaining categories: this becomes the policy
 // array index (0=jobs, 1=products, 2=teams, 3=newsletters,
-// 4=interviewExperience), which Sidebar/Authcontext read positionally.
+// 4=interviewExperience, 5=feedback, 6=sponsorApprovals), which Sidebar/Authcontext read positionally.
 const POLICY_CATEGORIES: {
   key: keyof PolicyLevels;
   label: string;
@@ -86,6 +90,26 @@ const POLICY_CATEGORIES: {
       ['1', 'Manage Interview Experiences'],
     ],
   },
+  {
+    key: 'feedback',
+    label: 'Feedback',
+    build: feedbackPolicy,
+    options: [
+      ['0', 'No Access'],
+      ['1', 'View and manage Feedback'],
+    ],
+  },
+  {
+    key: 'sponsorApprovals',
+    label: 'Sponsor Approvals',
+    build: sponsorApprovalsPolicy,
+    // Approving or rejecting emails the sponsor and controls what appears
+    // on the public site, so grant this deliberately.
+    options: [
+      ['0', 'No Access'],
+      ['1', 'Approve and reject Sponsor listings'],
+    ],
+  },
 ];
 
 const DEFAULT_LEVELS: PolicyLevels = {
@@ -93,6 +117,8 @@ const DEFAULT_LEVELS: PolicyLevels = {
   products: '0',
   newsletters: '0',
   interviewExperience: '0',
+  feedback: '0',
+  sponsorApprovals: '0',
 };
 
 export default function LoginForm() {
@@ -114,6 +140,8 @@ export default function LoginForm() {
           teamsPolicy('0'),
           newslettersPolicy(levels.newsletters),
           interviewExperiencePolicy(levels.interviewExperience),
+          feedbackPolicy(levels.feedback),
+          sponsorApprovalsPolicy(levels.sponsorApprovals),
         ] as never,
       });
       if (info?.statusCode == 201) {

@@ -18,7 +18,7 @@ export const GET = async (req: Request) => {
       ''
     );
     try {
-      await isAllowed(token, 'admin');
+      await isAllowed(token, 'admin', 5);
     } catch (error: any) {
       return NextResponse.json(
         { success: false, message: error.message },

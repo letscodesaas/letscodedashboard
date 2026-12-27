@@ -102,6 +102,30 @@ export const interviewExperiencePolicy = (policy: string) => {
   };
 };
 
+// Feedback and sponsor approvals are review-only features, so like
+// interview experiences they have just two levels: no access or Manage.
+// Their positions in the policy array are fixed: 5 = feedback,
+// 6 = sponsorApprovals (see accessControl.ts).
+export const feedbackPolicy = (policy: string) => {
+  const access = policy == '1';
+  return {
+    title: 'feedback',
+    access,
+    resources: access ? ['Manage'] : [],
+    link: access ? ['/dashboard/feedback'] : [],
+  };
+};
+
+export const sponsorApprovalsPolicy = (policy: string) => {
+  const access = policy == '1';
+  return {
+    title: 'sponsorApprovals',
+    access,
+    resources: access ? ['Manage'] : [],
+    link: access ? ['/dashboard/sponsor-approvals'] : [],
+  };
+};
+
 export const newslettersPolicy = (policy: string) => {
   if (policy == '0') {
     return {

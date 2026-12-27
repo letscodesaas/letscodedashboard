@@ -44,9 +44,11 @@ import { trpc } from '@/app/_trpc/client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  feedbackPolicy,
   interviewExperiencePolicy,
   jobsPolicy,
   productsPolicy,
+  sponsorApprovalsPolicy,
   teamsPolicy,
   newslettersPolicy,
 } from '@/utils/policy';
@@ -74,6 +76,8 @@ interface PolicyLevels {
   products: PolicyLevel;
   newsletters: PolicyLevel;
   interviewExperience: PolicyLevel;
+  feedback: PolicyLevel;
+  sponsorApprovals: PolicyLevel;
 }
 
 function getPolicyLevel(
@@ -130,6 +134,26 @@ const POLICY_CATEGORIES: {
       ['1', 'Manage Interview Experiences'],
     ],
   },
+  {
+    key: 'feedback',
+    label: 'Feedback Policy',
+    build: feedbackPolicy,
+    options: [
+      ['0', 'No Access'],
+      ['1', 'View and manage Feedback'],
+    ],
+  },
+  {
+    key: 'sponsorApprovals',
+    label: 'Sponsor Approvals Policy',
+    build: sponsorApprovalsPolicy,
+    // Approving or rejecting emails the sponsor and controls what appears
+    // on the public site, so grant this deliberately.
+    options: [
+      ['0', 'No Access'],
+      ['1', 'Approve and reject Sponsor listings'],
+    ],
+  },
 ];
 
 export default function TableDemo() {
@@ -141,6 +165,8 @@ export default function TableDemo() {
     products: '0',
     newsletters: '0',
     interviewExperience: '0',
+    feedback: '0',
+    sponsorApprovals: '0',
   });
 
   const handleUpdate = async (userId: string) => {
@@ -179,6 +205,8 @@ export default function TableDemo() {
       products: getPolicyLevel(user.policy, 'products'),
       newsletters: getPolicyLevel(user.policy, 'newsletters'),
       interviewExperience: getPolicyLevel(user.policy, 'interviewExperience'),
+      feedback: getPolicyLevel(user.policy, 'feedback'),
+      sponsorApprovals: getPolicyLevel(user.policy, 'sponsorApprovals'),
     });
   };
 
@@ -194,6 +222,8 @@ export default function TableDemo() {
           teamsPolicy('0'),
           newslettersPolicy(editLevels.newsletters),
           interviewExperiencePolicy(editLevels.interviewExperience),
+          feedbackPolicy(editLevels.feedback),
+          sponsorApprovalsPolicy(editLevels.sponsorApprovals),
         ],
       });
       toast('Access updated');

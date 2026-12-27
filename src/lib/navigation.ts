@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   BarChart3,
   Bot,
   Briefcase,
@@ -9,6 +10,7 @@ import {
   Home,
   ListChecks,
   Mail,
+  Megaphone,
   MailCheck,
   MessageSquareHeart,
   MessageSquareText,
@@ -32,7 +34,8 @@ export interface NavItem {
   icon: LucideIcon;
   // Admins see every item. Members see an item only when this returns true.
   // Policy indexes: 0 = jobs, 1 = products, 3 = newsletters,
-  // 4 = interview experiences (see accessControl.ts).
+  // 4 = interview experiences, 5 = feedback, 6 = sponsor approvals
+  // (see accessControl.ts).
   memberAccess?: (policy: Policy[]) => boolean;
 }
 
@@ -80,6 +83,19 @@ export const NAV_GROUPS: NavGroup[] = [
         title: 'Feedback',
         url: '/dashboard/feedback',
         icon: MessageSquareHeart,
+        memberAccess: can(5),
+      },
+      {
+        title: 'Sponsor Approvals',
+        url: '/dashboard/sponsor-approvals',
+        icon: BadgeCheck,
+        memberAccess: can(6),
+      },
+      {
+        title: 'Sponsor Posts',
+        url: '/dashboard/sponsor-posts',
+        icon: Megaphone,
+        memberAccess: can(6),
       },
       {
         title: 'Contest Registrations',

@@ -32,7 +32,7 @@ export async function PATCH(
   }
 
   try {
-    await isAllowed(body.token, 'admin');
+    await isAllowed(body.token, 'admin', 5);
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error.message },
